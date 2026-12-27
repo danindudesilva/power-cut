@@ -1,0 +1,94 @@
+# Power Cut: prototype spec
+
+## 1. The question this prototype answers
+Do people replay without being asked, come back the next day, and send it to someone? Anything that doesn't help answer that is out of scope.
+
+## 2. Core loop
+| State | What happens | Leaves when |
+|---|---|---|
+| `ready` | Room is fully dark. Button: "Lights on" | Player taps |
+| `viewing` | Room is lit. A bar shows time left. Touches are ignored | `viewMs` runs out |
+| `dark` | Lights fade out over 150 ms. Only the bed edge and candle flame glow | Player touches the bed |
+| `walking` | Player drags. A faint glow follows the finger. No trail and no bump feedback | Reaches candle, runs out of time, or lifts for too long |
+| `reveal` | Lights return and the path replays, with each bump marked | Replay ends or player taps |
+| `result` | Score, one funny line, buttons | Player chooses |
+
+**No feedback while walking.** The reveal is the joke, so don't spoil it with a sound, buzz or flash.
+
+Details:
+- A walk must start inside the bed. Any other touch in `dark` makes the bed edge pulse.
+- The clock (`walkMs`) starts with the first touch on the bed, not when the lights go out.
+- Lifting the finger allows 700 ms to touch again within 10 units of the last point; otherwise the walk ends with "You sat down in the dark".
+- Clamp points to the room. Ignore every pointer except the first.
+- If the app goes to the background in `viewing`, `dark` or `walking`, cancel the attempt. In endless, replace the room and take no lives. In daily, resume at `ready` with the same room, once only; a second time counts as a failed attempt.
+
+## 3. World and collision
+- The world is 100 x 150 units, scaled to fit with letterboxing. It must never stretch.
+- `src/core/room.ts` provides `generateRoom`, `bumps`, `reachedCandle` and `difficulty`. Use them; don't rewrite them.
+- Collision checks the segment between two pointer events, so a fast flick can't jump over furniture. Use `getCoalescedEvents()` where it exists.
+- The path is a point with no radius. Each item counts once per walk.
+- Stop recording at the first point within `CANDLE_RADIUS` of the candle.
+
+Every generated room already guarantees:
+- a clear route at least one grid cell wide;
+- the straight line from bed to candle hits something;
+- hugging either side wall hits something.
+
+Known-good check for `generateRoom('daily-1', 5)`, listed as kind, column, row, width, height:
+`fan 0 8 1 1`, `bucket 9 8 1 1`, `bicycle 2 9 3 1`, `sofa 5 3 1 3`, `dog 1 6 1 2`, `table 7 10 3 2`, `dog 2 6 2 1`
+
+## 4. Modes
+**Daily room**
+- Seed `daily-N` at `DAILY_LEVEL`. N counts days from `LAUNCH_DATE` in `config.ts`, which is day 1.
+- N comes from the player's local calendar date. Compute it from local year, month and day through `Date.UTC`, so daylight saving can't shift it.
+- One attempt a day. After that, show the result and a countdown to local midnight.
+- Streak: consecutive days on which the candle was reached, with any number of bumps.
+
+**Endless**
+- Start at level 1 with 3 lives. Each bump costs one life; not reaching the candle also costs one.
+- The run ends at 0 lives. Otherwise go to the next level.
+- Seed `run-<random>`, with the random part made in `src/platform/`.
+- Score is the number of rooms finished. Keep the best score.
+
+The first launch opens endless at level 1 with one line of help: "Remember the room. Then drag from the bed to the candle." No other tutorial.
+
+## 5. Reveal
+This is the moment people will share. Give it the most polish.
+- Lights fade up over 200 ms. A small figure walks the recorded path in 1.5 to 2.5 seconds, whatever the original speed.
+- At each bump: a short pause, the item wobbles, a thud, a small shake and a mark. Bump numbers count up.
+- Then show one line chosen by outcome, such as "The dog did not appreciate that." Write at least 3 for each item kind, 3 for a clean walk and 3 for failing.
+- After a failed or bumpy walk, a "Show me" button draws `room.solution`.
+
+## 6. Sharing
+Text, without revealing the layout:
+```
+Power Cut #12
+🛏️ 💥🐕 💥🪑 🕯️
+2 bumps in 4.1s
+<url>
+```
+- A clean walk is `🛏️ ✨ 🕯️`. A failed walk ends in `🌑` instead of the candle.
+- Also make a 1080 x 1350 PNG: dark background, the glowing path and bump marks, but no furniture.
+- Try Web Share with the image, then Web Share with text only, then copy to clipboard with a visible "Copied".
+- Cancelling the share sheet is not an error.
+
+## 7. Look and sound
+- Night-time home: deep blue-black, warm candle yellow, flat simple shapes seen from above. Furniture must be recognisable at arm's length on a 360 px wide phone.
+- Items differ by shape as well as colour. The dog should look asleep.
+- Sounds, all from WebAudio: switch click, fan winding down, thud, candle chime. Mute button, remembered.
+- `prefers-reduced-motion`: no shake, and a simple fade instead of the wobble.
+- Controls are at least 48 px. Everything outside the walk works by keyboard and screen reader.
+
+## 8. Saved data
+One versioned object in local storage: settings, best score, streak, last daily result and test counters. Validate it on load; if it is broken, start fresh. The game must still work when storage is blocked.
+
+## 9. Measuring the test
+No server. Count on the device: sessions, distinct days played, endless runs, rooms played, share taps, and level reached per run. `/?stats=1` shows them on one screen that a tester can screenshot.
+
+## 10. Quality bar
+- Works on Android Chrome and iPhone Safari. Scrolling, pinch, pull-to-refresh and long-press menus never interrupt a walk.
+- 60 fps on a cheap Android phone while walking and revealing.
+- Under 100 KB of JavaScript, gzipped. Plays offline after the first load.
+
+## 11. Not in the prototype
+Ads, purchases, accounts, leaderboards, multiplayer, a level editor, themes, notifications, app store builds.
