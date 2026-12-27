@@ -46,9 +46,10 @@ Known-good check for `generateRoom('daily-1', 5)`, listed as kind, column, row, 
 
 **Endless**
 - Start at level 1 with 3 lives. Each bump costs one life; not reaching the candle also costs one.
-- The run ends at 0 lives. Otherwise go to the next level.
+- Lives never go below 0. The run ends at 0 lives.
+- Otherwise, reaching the candle goes to the next level. Not reaching it stays on the same level with a new room.
 - Seed `run-<random>`, with the random part made in `src/platform/`.
-- Score is the number of rooms finished. Keep the best score.
+- Score is the number of rooms finished: the candle was reached, even if the bumps took the last life. Keep the best score.
 
 The first launch opens endless at level 1 with one line of help: "Remember the room. Then drag from the bed to the candle." No other tutorial.
 
