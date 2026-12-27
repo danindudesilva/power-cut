@@ -4,6 +4,8 @@ const url = "http://localhost:5199";
 
 export default defineConfig({
   testDir: "e2e",
+  fullyParallel: true,
+  workers: 3,
   use: {
     browserName: "chromium",
     baseURL: url,
@@ -11,7 +13,7 @@ export default defineConfig({
     hasTouch: true,
   },
   webServer: {
-    command: "npm run dev -- --port 5199 --strictPort",
+    command: "npm run dev -- --port 5199 --strictPort --bypass-lock",
     url,
   },
 });

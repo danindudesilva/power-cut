@@ -2,27 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <title>Power Cut</title>
-    <style>
-      html,
-      body {
-        height: 100%;
-        margin: 0;
-        background: #0b1020;
-        color: #ffd27a;
-        font-family: system-ui, sans-serif;
-      }
-      #app {
-        display: grid;
-        place-items: center;
-        height: 100%;
-      }
-    </style>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main id="app"></main>
+    <main id="app">
+      <header>
+        <h1 id="title"></h1>
+        <span id="level"></span>
+        <span id="lives"></span>
+        <span id="score"></span>
+      </header>
+      <div id="bar-space">
+        <div id="bar" role="img" hidden><div id="bar-fill"></div></div>
+      </div>
+      <div id="stage"><canvas id="room" role="img"></canvas></div>
+      <footer>
+        <p id="message" role="status"></p>
+        <button id="button" type="button" hidden></button>
+      </footer>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
