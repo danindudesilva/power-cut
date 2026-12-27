@@ -19,7 +19,7 @@ Details:
 - A walk must start inside the bed. Any other touch in `dark` makes the bed edge pulse.
 - The clock (`walkMs`) starts with the first touch on the bed, not when the lights go out.
 - Lifting the finger allows 700 ms to touch again within 10 units of the last point; otherwise the walk ends with "You sat down in the dark".
-- Clamp points to the room. Ignore every pointer except the first.
+- Clamp points to `ITEM_INSET` inside the room's edges, so a finger sliding along the screen edge can't slip past furniture. Ignore every pointer except the first.
 - If the app goes to the background in `viewing`, `dark` or `walking`, cancel the attempt. In endless, replace the room and take no lives. In daily, resume at `ready` with the same room, once only; a second time counts as a failed attempt.
 
 ## 3. World and collision
