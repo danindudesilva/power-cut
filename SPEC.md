@@ -19,7 +19,7 @@ Details:
 - A walk must start inside the bed. Any other touch in `dark` makes the bed edge pulse.
 - The clock (`walkMs`) starts with the first touch on the bed, not when the lights go out.
 - Lifting the finger allows 700 ms to touch again within 10 units of the last point; otherwise the walk ends with "You sat down in the dark".
-- Clamp points to the room. Ignore every pointer except the first.
+- Clamp points to `ITEM_INSET` inside the room's edges, so a finger sliding along the screen edge can't slip past furniture. Ignore every pointer except the first.
 - If the app goes to the background in `viewing`, `dark` or `walking`, cancel the attempt. In endless, replace the room and take no lives. In daily, resume at `ready` with the same room, once only; a second time counts as a failed attempt.
 
 ## 3. World and collision
@@ -46,9 +46,10 @@ Known-good check for `generateRoom('daily-1', 5)`, listed as kind, column, row, 
 
 **Endless**
 - Start at level 1 with 3 lives. Each bump costs one life; not reaching the candle also costs one.
-- The run ends at 0 lives. Otherwise go to the next level.
+- Lives never go below 0. The run ends at 0 lives.
+- Otherwise, reaching the candle goes to the next level. Not reaching it stays on the same level with a new room.
 - Seed `run-<random>`, with the random part made in `src/platform/`.
-- Score is the number of rooms finished. Keep the best score.
+- Score is the number of rooms finished: the candle was reached, even if the bumps took the last life. Keep the best score.
 
 The first launch opens endless at level 1 with one line of help: "Remember the room. Then drag from the bed to the candle." No other tutorial.
 
