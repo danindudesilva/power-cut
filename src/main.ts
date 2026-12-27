@@ -1,7 +1,12 @@
+import { MAX_PIXEL_RATIO } from "./core/config";
+import { cues } from "./core/cues";
 import { newRun, update, type GameEvent } from "./core/game";
 import type { Point } from "./core/room";
 import { now } from "./platform/clock";
+import { prefersReducedMotion } from "./platform/motion";
 import { seedSource } from "./platform/seed";
+import { createSound } from "./platform/sound";
+import { loadMuted, saveMuted } from "./platform/storage";
 import { WORLD, draw } from "./render/canvas";
 import { createPanel } from "./render/panel";
 
@@ -9,31 +14,42 @@ const canvas = document.querySelector<HTMLCanvasElement>("#room")!;
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const ctx = canvas.getContext("2d")!;
 const newSeed = seedSource();
+let muted = loadMuted();
+const sound = createSound(muted);
 
 let state = newRun(newSeed());
 const send = (event: GameEvent) => {
   state = update(state, event, now());
 };
 
-const showPanel = createPanel(() =>
-  send(
-    state.phase === "ready"
-      ? { type: "lightsOn" }
-      : { type: "next", seed: newSeed() },
-  ),
-);
+const showPanel = createPanel({
+  main() {
+    sound.unlock();
+    send(
+      state.phase === "ready"
+        ? { type: "lightsOn" }
+        : { type: "next", seed: newSeed() },
+    );
+  },
+  showMe: () => send({ type: "showMe" }),
+  mute() {
+    muted = !muted;
+    sound.setMuted(muted);
+    saveMuted(muted);
+  },
+});
 
 /** Fits the room into the space it has, keeping its proportions. */
 function resize() {
   const scale = Math.min(stage.clientWidth / WORLD.w, stage.clientHeight / WORLD.h);
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
   canvas.style.width = `${WORLD.w * scale}px`;
   canvas.style.height = `${WORLD.h * scale}px`;
   canvas.width = Math.round(WORLD.w * scale * dpr);
   canvas.height = Math.round(WORLD.h * scale * dpr);
   ctx.setTransform(canvas.width / WORLD.w, 0, 0, canvas.height / WORLD.h, 0, 0);
   // Resizing clears the canvas, so draw again before the browser paints.
-  draw(ctx, state, now());
+  draw(ctx, state, now(), prefersReducedMotion());
 }
 new ResizeObserver(resize).observe(stage);
 
@@ -68,11 +84,14 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) send({ type: "hidden", seed: newSeed() });
 });
 
+let last = { state, t: now() };
 function frame() {
-  send({ type: "tick" });
   const t = now();
-  draw(ctx, state, t);
-  showPanel(state, t);
+  state = update(state, { type: "tick" }, t);
+  for (const cue of cues(last.state, state, last.t, t)) sound.play(cue);
+  last = { state, t };
+  draw(ctx, state, t, prefersReducedMotion());
+  showPanel(state, t, muted);
   requestAnimationFrame(frame);
 }
 frame();

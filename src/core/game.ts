@@ -4,9 +4,9 @@ import {
   BED_PULSE_MS,
   LIFT_GRACE_MS,
   LIFT_RADIUS,
-  REVEAL_MS,
   START_LIVES,
 } from "./config";
+import { buildReplay, type Replay } from "./replay";
 import {
   CELL,
   COLS,
@@ -25,6 +25,9 @@ export type Walk = {
   bumps: ReturnType<typeof bumps>;
   end: "candle" | "timeout" | "satDown";
   ms: number;
+  /** The run's lives already include this walk. The reveal counts down from here. */
+  livesBefore: number;
+  replay: Replay;
 };
 
 type Run = { level: number; lives: number; score: number; room: Room };
@@ -44,7 +47,7 @@ export type State = Run &
         liftedAt: number | null;
       }
     | { phase: "reveal"; since: number; walk: Walk }
-    | { phase: "result"; walk: Walk }
+    | { phase: "result"; walk: Walk; showSolution: boolean }
   );
 type Walking = Extract<State, { phase: "walking" }>;
 
@@ -59,6 +62,8 @@ export type GameEvent =
   | { type: "hidden"; seed: string }
   /** A fresh tap during the reveal. */
   | { type: "skip" }
+  /** Draws the solution on the result. */
+  | { type: "showMe" }
   /** Leaves the result. The seed is for the next room. */
   | { type: "next"; seed: string };
 
@@ -97,6 +102,10 @@ export function update(before: State, event: GameEvent, now: number): State {
         : s;
     case "skip":
       return s.phase === "reveal" ? toResult(s) : s;
+    case "showMe":
+      return s.phase === "result" && !s.showSolution && canShowSolution(s.walk)
+        ? { ...s, showSolution: true }
+        : s;
     case "next": {
       if (s.phase !== "result") return s;
       if (s.lives === 0) return newRun(event.seed);
@@ -105,6 +114,10 @@ export function update(before: State, event: GameEvent, now: number): State {
     }
   }
 }
+
+/** A clean walk needs no help. */
+export const canShowSolution = (walk: Walk) =>
+  walk.end !== "candle" || walk.bumps.length > 0;
 
 const run = ({ level, lives, score, room }: Run): Run => ({
   level,
@@ -124,6 +137,7 @@ const toResult = (s: Extract<State, { phase: "reveal" }>): State => ({
   ...run(s),
   phase: "result",
   walk: s.walk,
+  showSolution: false,
 });
 
 function expire(s: State, now: number): State {
@@ -142,7 +156,7 @@ function expire(s: State, now: number): State {
       return finish(s, "satDown", s.liftedAt! - s.startedAt, now);
     return now >= timeUp ? finish(s, "timeout", walkMs, now) : s;
   }
-  if (s.phase === "reveal" && now >= s.since + REVEAL_MS) return toResult(s);
+  if (s.phase === "reveal" && now >= s.since + s.walk.replay.endMs) return toResult(s);
   return s;
 }
 
@@ -207,6 +221,13 @@ function finish(s: Walking, end: Walk["end"], ms: number, now: number): State {
     score: s.score + (reached ? 1 : 0),
     phase: "reveal",
     since: now,
-    walk: { path: s.path, bumps: hits, end, ms },
+    walk: {
+      path: s.path,
+      bumps: hits,
+      end,
+      ms,
+      livesBefore: s.lives,
+      replay: buildReplay(s.path, hits),
+    },
   };
 }

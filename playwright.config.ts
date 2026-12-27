@@ -5,7 +5,7 @@ const url = "http://localhost:5199";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: 3,
+  workers: 4,
   use: {
     browserName: "chromium",
     baseURL: url,

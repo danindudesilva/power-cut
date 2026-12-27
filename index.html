@@ -14,14 +14,27 @@
         <span id="level"></span>
         <span id="lives"></span>
         <span id="score"></span>
+        <button id="mute" type="button">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />
+            <path class="on" d="M16 9q3 3 0 6M18.5 6.5q5.5 5.5 0 11" />
+            <path class="off" d="M16.5 9.5l5 5m0-5l-5 5" />
+          </svg>
+        </button>
       </header>
       <div id="bar-space">
         <div id="bar" role="img" hidden><div id="bar-fill"></div></div>
       </div>
       <div id="stage"><canvas id="room" role="img"></canvas></div>
       <footer>
-        <p id="message" role="status"></p>
-        <button id="button" type="button" hidden></button>
+        <div id="message" role="status">
+          <p id="headline"></p>
+          <p id="details"></p>
+        </div>
+        <div id="buttons">
+          <button id="show-me" type="button" hidden></button>
+          <button id="button" type="button" hidden></button>
+        </div>
       </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>

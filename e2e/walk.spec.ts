@@ -33,8 +33,8 @@ async function walk(page: Page, points: Point[]) {
 
 test("dragging along the solution clears level 1", async ({ page }) => {
   await walk(page, room.solution);
-  await expect(page.getByRole("status")).toContainText("You reached the candle.");
-  await expect(page.getByRole("status")).toContainText("No bumps");
+  await expect(page.getByRole("status")).toContainText("No bumps in");
+  await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
   await expect(page.getByText("Lives 3")).toBeVisible();
   await page.getByRole("button", { name: "Next room" }).click();
   await expect(page.getByText("Level 2")).toBeVisible();
@@ -48,4 +48,31 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
     `${expected} bump${expected === 1 ? "" : "s"} in`,
   );
   await expect(page.getByText(`Lives ${Math.max(0, 3 - expected)}`)).toBeVisible();
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
+});
+
+test("the reveal counts the bumps up with reduced motion too", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const lives: string[] = [];
+  await page.exposeFunction("seen", (text: string) => lives.push(text));
+  await page.addInitScript(() =>
+    addEventListener("DOMContentLoaded", () => {
+      const el = document.querySelector("#lives")!;
+      new MutationObserver(() =>
+        (window as unknown as { seen(t: string): void }).seen(el.textContent!),
+      ).observe(el, { childList: true });
+    }),
+  );
+  await walk(page, [room.start, room.candle]);
+  const hits = bumps([room.start, room.candle], room.items).length;
+  const wanted = Array.from({ length: hits + 1 }, (_, i) => `Lives ${Math.max(0, 3 - i)}`);
+  expect([...new Set(lives)]).toEqual([...new Set(wanted)]);
+});
+
+test("mute is remembered", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mute", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeVisible();
 });
