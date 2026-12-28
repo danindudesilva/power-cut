@@ -1,7 +1,7 @@
 import type { Walk } from "./game";
 import type { Kind } from "./room";
 
-export type LineAbout = Kind | "clean" | "timeout" | "satDown";
+export type LineAbout = Kind | "clean" | Exclude<Walk["end"], "candle">;
 
 /**
  * Chooses what the result line is about. `pick` is any whole number; the caller wraps it to the

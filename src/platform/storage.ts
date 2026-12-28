@@ -1,20 +1,19 @@
-// One versioned object in local storage. Only the mute setting for now.
-const KEY = "power-cut";
-const VERSION = 1;
+import { parseSave, type Save } from "../core/save";
 
-export function loadMuted(): boolean {
+const KEY = "power-cut";
+
+export function loadSave(): Save {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return saved?.version === VERSION && saved.settings?.muted === true;
+    return parseSave(localStorage.getItem(KEY));
   } catch {
-    return false; // Blocked or broken storage: start fresh.
+    return parseSave(null); // Storage is blocked. Play without it.
   }
 }
 
-export function saveMuted(muted: boolean) {
+export function storeSave(save: Save) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, settings: { muted } }));
+    localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
-    // The game works without storage.
+    // Blocked or full. The game carries on from memory.
   }
 }

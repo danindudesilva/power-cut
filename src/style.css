@@ -68,7 +68,7 @@ footer {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   height: 146px;
   padding: 4px 12px;
 }
@@ -94,9 +94,24 @@ footer {
 [data-phase="ready"] #details {
   font-size: 16px;
 }
+#countdown {
+  margin: -4px 0 0;
+  color: #9fb2ff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+/* Only for screen readers. */
+#note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 #buttons {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 }
 button {
   min-height: 48px;
@@ -111,18 +126,28 @@ button:focus-visible {
   outline-offset: 2px;
 }
 #button,
-#show-me {
-  min-width: 150px;
-  padding: 0 16px;
+#show-me,
+#share,
+#mode {
+  min-width: 96px;
+  padding: 0 14px;
+  white-space: nowrap;
   border-radius: 24px;
   font-weight: 700;
 }
 #button {
+  min-width: 150px;
+}
+#button,
+#share {
   background: #ffd27a;
   color: #1a1405;
 }
+#mode {
+  border: 2px solid #9fb2ff;
+  color: #c4cfff;
+}
 #show-me {
-  min-width: 110px;
   border: 2px solid #7dffb0;
   color: #7dffb0;
 }

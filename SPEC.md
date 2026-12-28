@@ -20,7 +20,7 @@ Details:
 - The clock (`walkMs`) starts with the first touch on the bed, not when the lights go out.
 - Lifting the finger allows 700 ms to touch again within 10 units of the last point; otherwise the walk ends with "You sat down in the dark".
 - Clamp points to `ITEM_INSET` inside the room's edges, so a finger sliding along the screen edge can't slip past furniture. Ignore every pointer except the first.
-- If the app goes to the background in `viewing`, `dark` or `walking`, cancel the attempt. In endless, replace the room and take no lives. In daily, resume at `ready` with the same room, once only; a second time counts as a failed attempt.
+- If the app goes to the background in `viewing`, `dark` or `walking`, cancel the attempt. In endless, replace the room and take no lives. In daily, resume at `ready` with the same room, once only; a second time counts as a failed attempt. Reloading or closing the page counts the same way, so the attempt is saved as soon as the lights go on.
 
 ## 3. World and collision
 - The world is 100 x 150 units, scaled to fit with letterboxing. It must never stretch.
@@ -39,7 +39,7 @@ Known-good check (generator version 2) for `generateRoom('daily-1', 5)`, listed 
 
 ## 4. Modes
 **Daily room**
-- Seed `daily-N` at `DAILY_LEVEL`. N counts days from `LAUNCH_DATE` in `config.ts`, which is day 1.
+- Seed `daily-N` at `DAILY_LEVEL`. N counts days from `LAUNCH_DATE` in `config.ts`, which is day 1 (1 January 2027). Before that day there is no daily room.
 - N comes from the player's local calendar date. Compute it from local year, month and day through `Date.UTC`, so daylight saving can't shift it.
 - One attempt a day. After that, show the result and a countdown to local midnight.
 - Streak: consecutive days on which the candle was reached, with any number of bumps.
@@ -69,7 +69,8 @@ Power Cut #12
 <url>
 ```
 - A clean walk is `🛏️ ✨ 🕯️`. A failed walk ends in `🌑` instead of the candle.
-- Also make a 1080 x 1350 PNG: dark background, the glowing path and bump marks, but no furniture.
+- Emoji: 🐕 dog, 🪑 chair, 🛋️ sofa, 🍽️ table, 🚪 cupboard, 🚲 bicycle, 🪴 plant, 🌀 fan, 🪣 bucket.
+- Also make a 1080 x 1350 PNG: dark background, a glowing path and numbered bump marks, but no furniture. The path is the same winding line for everyone and the marks are evenly spaced, because the real path would show others a safe route.
 - Try Web Share with the image, then Web Share with text only, then copy to clipboard with a visible "Copied".
 - Cancelling the share sheet is not an error.
 

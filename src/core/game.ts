@@ -1,7 +1,8 @@
-// Endless mode as a pure state machine: (state, event, nowMs) -> state.
+// Both modes as a pure state machine: (state, event, nowMs) -> state.
 // Nothing here reads a clock or makes random numbers. Times and seeds come in with the call.
 import {
   BED_PULSE_MS,
+  DAILY_MAX_LEAVES,
   LIFT_GRACE_MS,
   LIFT_RADIUS,
   START_LIVES,
@@ -10,6 +11,7 @@ import { buildReplay, type Replay } from "./replay";
 import {
   CELL,
   COLS,
+  DAILY_LEVEL,
   ITEM_INSET,
   ROWS,
   bumps,
@@ -23,14 +25,22 @@ import {
 export type Walk = {
   path: Point[];
   bumps: ReturnType<typeof bumps>;
-  end: "candle" | "timeout" | "satDown";
+  /** `left` is a daily attempt that failed because the player went away too often. */
+  end: "candle" | "timeout" | "satDown" | "left";
   ms: number;
   /** The run's lives already include this walk. The reveal counts down from here. */
   livesBefore: number;
   replay: Replay;
 };
 
-type Run = { level: number; lives: number; score: number; room: Room };
+type Run = {
+  level: number;
+  /** Lives and score belong to endless mode. A daily attempt leaves them alone. */
+  lives: number;
+  score: number;
+  room: Room;
+  daily: { day: number; leaves: number } | null;
+};
 
 export type State = Run &
   (
@@ -68,8 +78,21 @@ export type GameEvent =
   | { type: "next"; seed: string };
 
 export function newRun(seed: string): State {
-  return ready({ level: 1, lives: START_LIVES, score: 0 }, seed);
+  return ready({ level: 1, lives: START_LIVES, score: 0, daily: null }, seed);
 }
+
+export const dailyReady = (day: number, leaves: number): State =>
+  ready(
+    { level: DAILY_LEVEL, lives: START_LIVES, score: 0, daily: { day, leaves } },
+    `daily-${day}`,
+  );
+
+export const dailyResult = (day: number, leaves: number, walk: Walk): State => ({
+  ...dailyReady(day, leaves),
+  phase: "result",
+  walk,
+  showSolution: false,
+});
 
 export function update(before: State, event: GameEvent, now: number): State {
   // Settle anything that ran out first, so a late event can't sneak past a time limit.
@@ -98,7 +121,7 @@ export function update(before: State, event: GameEvent, now: number): State {
       return s.phase === "viewing" ||
         s.phase === "dark" ||
         s.phase === "walking"
-        ? ready(s, event.seed)
+        ? leave(s, event.seed)
         : s;
     case "skip":
       return s.phase === "reveal" ? toResult(s) : s;
@@ -107,7 +130,7 @@ export function update(before: State, event: GameEvent, now: number): State {
         ? { ...s, showSolution: true }
         : s;
     case "next": {
-      if (s.phase !== "result") return s;
+      if (s.phase !== "result" || s.daily) return s;
       if (s.lives === 0) return newRun(event.seed);
       const level = s.walk.end === "candle" ? s.level + 1 : s.level;
       return ready({ ...s, level }, event.seed);
@@ -119,18 +142,29 @@ export function update(before: State, event: GameEvent, now: number): State {
 export const canShowSolution = (walk: Walk) =>
   walk.end !== "candle" || walk.bumps.length > 0;
 
-const run = ({ level, lives, score, room }: Run): Run => ({
+const run = ({ level, lives, score, room, daily }: Run): Run => ({
   level,
   lives,
   score,
   room,
+  daily,
 });
 
 function ready(
-  { level, lives, score }: Omit<Run, "room">,
+  { level, lives, score, daily }: Omit<Run, "room">,
   seed: string,
 ): State {
-  return { level, lives, score, room: generateRoom(seed, level), phase: "ready" };
+  return { level, lives, score, daily, room: generateRoom(seed, level), phase: "ready" };
+}
+
+/** Endless swaps the room. Daily keeps it, but only so many times. */
+function leave(s: State, seed: string): State {
+  if (!s.daily) return ready(s, seed);
+  const { day } = s.daily;
+  const leaves = s.daily.leaves + 1;
+  return leaves < DAILY_MAX_LEAVES
+    ? dailyReady(day, leaves)
+    : dailyResult(day, leaves, leftWalk(s.room, s.lives));
 }
 
 const toResult = (s: Extract<State, { phase: "reveal" }>): State => ({
@@ -213,21 +247,27 @@ function clampToRoom(p: Point): Point {
 }
 
 function finish(s: Walking, end: Walk["end"], ms: number, now: number): State {
-  const hits = bumps(s.path, s.room.items);
+  const walk = buildWalk(s.room, s.path, end, ms, s.lives);
+  const next = { ...run(s), phase: "reveal", since: now, walk } as const;
+  if (s.daily) return next;
   const reached = end === "candle";
   return {
-    ...run(s),
-    lives: Math.max(0, s.lives - hits.length - (reached ? 0 : 1)),
+    ...next,
+    lives: Math.max(0, s.lives - walk.bumps.length - (reached ? 0 : 1)),
     score: s.score + (reached ? 1 : 0),
-    phase: "reveal",
-    since: now,
-    walk: {
-      path: s.path,
-      bumps: hits,
-      end,
-      ms,
-      livesBefore: s.lives,
-      replay: buildReplay(s.path, hits),
-    },
   };
 }
+
+export function buildWalk(
+  room: Room,
+  path: Point[],
+  end: Walk["end"],
+  ms: number,
+  livesBefore: number,
+): Walk {
+  const hits = bumps(path, room.items);
+  return { path, bumps: hits, end, ms, livesBefore, replay: buildReplay(path, hits) };
+}
+
+export const leftWalk = (room: Room, livesBefore: number) =>
+  buildWalk(room, [room.start], "left", 0, livesBefore);
