@@ -2,7 +2,7 @@
 // Pure logic: no DOM, no Date, no Math.random. Same seed + level = same room, everywhere.
 // World units: 100 x 150 (portrait). One grid cell = 10 x 10 units.
 
-export const GENERATOR_VERSION = 1; // Bump when output changes: it changes every daily room.
+export const GENERATOR_VERSION = 2; // Bump when output changes: it changes every daily room.
 export const COLS = 10;
 export const ROWS = 15;
 export const CELL = 10;
@@ -42,13 +42,13 @@ export type Room = {
 
 const SIZES: Record<Kind, [number, number]> = {
   table: [3, 2],
-  sofa: [3, 1],
+  sofa: [4, 2],
   cupboard: [2, 2],
   bicycle: [3, 1],
   dog: [2, 1],
   chair: [1, 1],
-  plant: [1, 1],
-  fan: [1, 1],
+  plant: [2, 2],
+  fan: [2, 2],
   bucket: [1, 1],
 };
 const KINDS = Object.keys(SIZES) as Kind[];
@@ -62,7 +62,7 @@ export function difficulty(level: number): {
 } {
   const n = Math.max(1, Math.floor(level));
   return {
-    items: Math.min(5 + Math.floor((n - 1) / 2), 11),
+    items: Math.min(7 + Math.floor(((n - 1) * 2) / 3), 13),
     viewMs: Math.max(3000 - (n - 1) * 150, 1500),
     walkMs: 10000,
   };

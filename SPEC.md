@@ -34,8 +34,8 @@ Every generated room already guarantees:
 - the straight line from bed to candle hits something;
 - hugging either side wall hits something.
 
-Known-good check for `generateRoom('daily-1', 5)`, listed as kind, column, row, width, height:
-`fan 0 8 1 1`, `bucket 9 8 1 1`, `bicycle 2 9 3 1`, `sofa 5 3 1 3`, `dog 1 6 1 2`, `table 7 10 3 2`, `dog 2 6 2 1`
+Known-good check (generator version 2) for `generateRoom('daily-1', 5)`, listed as kind, column, row, width, height:
+`bucket 0 10 1 1`, `fan 8 7 2 2`, `table 0 5 2 3`, `plant 4 5 2 2`, `dog 6 1 1 2`, `fan 6 4 2 2`, `chair 1 11 1 1`, `plant 2 9 2 2`, `chair 8 12 1 1`
 
 ## 4. Modes
 **Daily room**
