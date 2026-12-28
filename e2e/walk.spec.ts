@@ -33,7 +33,7 @@ async function walk(page: Page, points: Point[]) {
 
 test("dragging along the solution clears level 1", async ({ page }) => {
   await walk(page, room.solution);
-  await expect(page.getByRole("status")).toContainText("No bumps in");
+  await expect(page.locator("#message")).toContainText("No bumps in");
   await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
   await expect(page.getByText("Lives 3")).toBeVisible();
   await page.getByRole("button", { name: "Next room" }).click();
@@ -44,7 +44,7 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
   const expected = bumps([room.start, room.candle], room.items).length;
   expect(expected).toBeGreaterThan(0);
   await walk(page, [room.start, room.candle]);
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator("#message")).toContainText(
     `${expected} bump${expected === 1 ? "" : "s"} in`,
   );
   await expect(page.getByText(`Lives ${Math.max(0, 3 - expected)}`)).toBeVisible();
@@ -62,6 +62,7 @@ test("the reveal counts the bumps up with reduced motion too", async ({ page }) 
       new MutationObserver(() =>
         (window as unknown as { seen(t: string): void }).seen(el.textContent!),
       ).observe(el, { childList: true });
+      (window as unknown as { seen(t: string): void }).seen(el.textContent!);
     }),
   );
   await walk(page, [room.start, room.candle]);

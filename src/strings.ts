@@ -18,16 +18,30 @@ export const strings = {
   nextRoom: "Next room",
   tryAgain: "Try another room",
   newRun: "Play again",
+  daily: (day: number) => `Daily #${day}`,
+  playEndless: "Endless",
+  streak: (n: number) => `Streak ${n}`,
+  dailyHelp: "One try a day, and the same room for everyone.",
+  lastTry: "You left, so this is your last try today.",
+  nextDaily: (time: string) => `Next room in ${time}`,
+  dailyWaiting: "A new room is ready.",
+  share: "Share",
+  copied: "Copied",
+  shareFailed: "Failed",
+  shareTitle: (day: number) => `Power Cut #${day}`,
+  neverLeft: "Never left the bed",
   showMe: "Show me",
   bumpCount: (n: number) => (n === 0 ? "" : `${count(n, "bump", "bumps")}!`),
   end: {
     candle: "",
     timeout: "You ran out of time. ",
     satDown: "You sat down in the dark. ",
+    left: "You left twice, so that was your try. ",
   } satisfies Record<Walk["end"], string>,
   bumps: (n: number, ms: number) =>
     `${n === 0 ? "No bumps" : count(n, "bump", "bumps")} in ${(ms / 1000).toFixed(1)}s`,
-  runOver: (score: number) => `No lives left. You finished ${count(score, "room", "rooms")}.`,
+  runOver: (score: number, best: number) =>
+    `No lives left. Rooms finished: ${score}. Best: ${best}.`,
   /** One of these is shown after every walk. At least 3 each. */
   lines: {
     clean: [
@@ -45,6 +59,11 @@ export const strings = {
       "The floor is nice. You live here now.",
       "The candle is still over there, by the way.",
       "A very short walk, then a rest.",
+    ],
+    left: [
+      "The candle waited. You didn't come.",
+      "The bed won. It usually does.",
+      "Somewhere, a dog slept very well.",
     ],
     table: [
       "The table has been there all evening.",

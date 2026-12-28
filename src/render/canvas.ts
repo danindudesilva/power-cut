@@ -115,7 +115,7 @@ function drawRoom(ctx: Ctx, room: Room, replay: Replay | null, ms: number, reduc
   }
 }
 
-function drawBed(ctx: Ctx, bed: Room["bed"]) {
+export function drawBed(ctx: Ctx, bed: Room["bed"]) {
   const x = bed.col * CELL;
   const y = bed.row * CELL;
   rect(ctx, x + 1, y + 1, 18, 18, 1.5, "#6b4a35");
@@ -153,9 +153,10 @@ function drawBedEdge(ctx: Ctx, s: State, now: number, strength: number) {
 }
 
 /** `t` runs from 0 to 1 as the candle throws sparks. */
-function drawCandle(ctx: Ctx, at: Point, t: number) {
+export function drawCandle(ctx: Ctx, at: Point, t: number, burning = true) {
   oval(ctx, at.x, at.y + 1.6, 4, 2.6, "rgba(196, 146, 74, 0.55)");
   rect(ctx, at.x - 1.3, at.y - 0.6, 2.6, 3.2, 0.7, "#fff3d6");
+  if (!burning) return line(ctx, 0.5, "#5a4a3a", at.x, at.y - 0.6, at.x, at.y - 1.8);
   // A teardrop flame.
   ctx.fillStyle = FLAME;
   ctx.beginPath();
@@ -173,7 +174,7 @@ function drawCandle(ctx: Ctx, at: Point, t: number) {
     }
 }
 
-function glow(ctx: Ctx, at: Point, radius: number, strength: number) {
+export function glow(ctx: Ctx, at: Point, radius: number, strength: number) {
   const g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
   g.addColorStop(0, "rgba(255, 210, 122, 1)");
   g.addColorStop(1, "rgba(255, 210, 122, 0)");
@@ -203,9 +204,14 @@ function drawMark(ctx: Ctx, b: ReplayBump, n: number, ms: number, reduced: boole
   const { scale, alpha } = popAt(ms, reduced);
   if (scale <= 0 || alpha <= 0) return;
   const at = markPosition(b);
-  ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.translate(at.x, at.y);
+  drawBurst(ctx, at.x, at.y, n, scale);
+  ctx.globalAlpha = 1;
+}
+
+export function drawBurst(ctx: Ctx, x: number, y: number, n: number, scale: number) {
+  ctx.save();
+  ctx.translate(x, y);
   ctx.scale(scale, scale);
   for (const [size, colour] of [
     [MARK_SIZE + 0.9, "#fff"],

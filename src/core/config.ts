@@ -42,3 +42,10 @@ export const ARRIVE_MS = 600;
 
 /** More pixels than this cost frames on cheap phones and are hard to see. */
 export const MAX_PIXEL_RATIO = 2;
+
+/** Day 1 of the daily room, as a local calendar date. Changing it after launch renumbers every room. */
+export const LAUNCH_DATE = { year: 2027, month: 1, day: 1 };
+/** Leaving this many times during one daily attempt fails it. */
+export const DAILY_MAX_LEAVES = 2;
+/** How long the share button says "Copied". */
+export const SHARE_NOTE_MS = 2000;

@@ -1,41 +1,108 @@
-import { MAX_PIXEL_RATIO } from "./core/config";
+import { MAX_PIXEL_RATIO, SHARE_NOTE_MS } from "./core/config";
 import { cues } from "./core/cues";
-import { newRun, update, type GameEvent } from "./core/game";
+import { dailyPending, openDaily, record } from "./core/daily";
+import { newRun, update, type GameEvent, type State } from "./core/game";
 import type { Point } from "./core/room";
+import { shareCard, shareText } from "./core/share";
+import { dayNumber, msToMidnight, wallClock } from "./platform/calendar";
 import { now } from "./platform/clock";
 import { prefersReducedMotion } from "./platform/motion";
 import { seedSource } from "./platform/seed";
+import { shareResult } from "./platform/share";
 import { createSound } from "./platform/sound";
-import { loadMuted, saveMuted } from "./platform/storage";
+import { loadSave, storeSave } from "./platform/storage";
 import { WORLD, draw } from "./render/canvas";
 import { createPanel } from "./render/panel";
+import { makeShareImage } from "./render/shareImage";
+import { strings } from "./strings";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#room")!;
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const ctx = canvas.getContext("2d")!;
 const newSeed = seedSource();
-let muted = loadMuted();
-const sound = createSound(muted);
+const today = () => dayNumber(wallClock());
 
+let save = loadSave();
+const sound = createSound(save.settings.muted);
 let state = newRun(newSeed());
-const send = (event: GameEvent) => {
-  state = update(state, event, now());
-};
+/** The endless run, while the player is in the daily room. */
+let parked: State | null = null;
+
+function keep(next: typeof save) {
+  if (next === save) return;
+  save = next;
+  storeSave(save);
+}
+function step(event: GameEvent, t: number) {
+  const before = state;
+  state = update(before, event, t);
+  keep(record(save, before, state));
+}
+const send = (event: GameEvent) => step(event, now());
+
+function enterDaily() {
+  if (!state.daily) parked = state;
+  const opened = openDaily(save, today());
+  state = opened.state;
+  keep(opened.save);
+}
+// A reload in the middle of today's attempt goes straight back to it.
+if (dailyPending(save, today())) enterDaily();
+
+// Another tab may have played today's room.
+window.addEventListener("storage", () => {
+  save = loadSave();
+  sound.setMuted(save.settings.muted);
+});
+
+/** The image is made as soon as there is a result, because sharing must start right after the tap. */
+let shareable: { walk: object; text: string; image: Promise<Blob | null> } | null = null;
+function prepareShare() {
+  if (state.phase !== "result" || !state.daily || shareable?.walk === state.walk) return;
+  const card = shareCard(state.walk, state.daily.day);
+  shareable = {
+    walk: state.walk,
+    text: shareText(card, location.origin + location.pathname),
+    image: makeShareImage(card).catch(() => null),
+  };
+}
+let shareNote: { text: string; until: number } | null = null;
+let sharing = false;
+async function share() {
+  if (!shareable || sharing) return;
+  sharing = true;
+  try {
+    const outcome = await shareResult(shareable.text, await shareable.image);
+    if (outcome === "copied" || outcome === "failed")
+      shareNote = {
+        text: outcome === "copied" ? strings.copied : strings.shareFailed,
+        until: now() + SHARE_NOTE_MS,
+      };
+  } finally {
+    sharing = false;
+  }
+}
 
 const showPanel = createPanel({
   main() {
     sound.unlock();
-    send(
-      state.phase === "ready"
-        ? { type: "lightsOn" }
-        : { type: "next", seed: newSeed() },
-    );
+    const starting = state.phase === "ready";
+    // Checks the day again: midnight may have passed, or another tab may have played.
+    if (state.daily) enterDaily();
+    if (!starting) send({ type: "next", seed: newSeed() });
+    else if (state.phase === "ready") send({ type: "lightsOn" });
   },
   showMe: () => send({ type: "showMe" }),
+  share: () => void share(),
+  mode() {
+    if (!state.daily) return enterDaily();
+    state = parked ?? newRun(newSeed());
+    parked = null;
+  },
   mute() {
-    muted = !muted;
+    const muted = !save.settings.muted;
     sound.setMuted(muted);
-    saveMuted(muted);
+    keep({ ...save, settings: { ...save.settings, muted } });
   },
 });
 
@@ -87,11 +154,19 @@ document.addEventListener("visibilitychange", () => {
 let last = { state, t: now() };
 function frame() {
   const t = now();
-  state = update(state, { type: "tick" }, t);
+  step({ type: "tick" }, t);
   for (const cue of cues(last.state, state, last.t, t)) sound.play(cue);
   last = { state, t };
   draw(ctx, state, t, prefersReducedMotion());
-  showPanel(state, t, muted);
+  prepareShare();
+  if (shareNote && t > shareNote.until) shareNote = null;
+  const date = wallClock();
+  showPanel(state, t, {
+    save,
+    today: dayNumber(date),
+    msToMidnight: msToMidnight(date),
+    shareNote: shareNote?.text ?? null,
+  });
   requestAnimationFrame(frame);
 }
 frame();
