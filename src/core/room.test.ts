@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DAILY_LEVEL,
   bumps,
+  difficulty,
   generateRoom,
   reachedCandle,
   wallRoutes,
@@ -30,19 +31,28 @@ function overlaps(a: Item, b: Item): boolean {
   );
 }
 
+describe("difficulty", () => {
+  it("starts with 7 items and adds 2 every 3 levels, up to 13", () => {
+    const items = [1, 2, 3, 4, 5, 7, 10, 11, 50].map((n) => difficulty(n).items);
+    expect(items).toEqual([7, 7, 8, 9, 9, 11, 13, 13, 13]);
+  });
+});
+
 describe("generateRoom", () => {
   it("matches the known-good daily-1 room in SPEC section 3", () => {
     const items = generateRoom("daily-1", 5).items.map(
       (i) => `${i.kind} ${i.col} ${i.row} ${i.w} ${i.h}`,
     );
     expect(items).toEqual([
-      "fan 0 8 1 1",
-      "bucket 9 8 1 1",
-      "bicycle 2 9 3 1",
-      "sofa 5 3 1 3",
-      "dog 1 6 1 2",
-      "table 7 10 3 2",
-      "dog 2 6 2 1",
+      "bucket 0 10 1 1",
+      "fan 8 7 2 2",
+      "table 0 5 2 3",
+      "plant 4 5 2 2",
+      "dog 6 1 1 2",
+      "fan 6 4 2 2",
+      "chair 1 11 1 1",
+      "plant 2 9 2 2",
+      "chair 8 12 1 1",
     ]);
   });
 

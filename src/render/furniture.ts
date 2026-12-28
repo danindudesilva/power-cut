@@ -56,15 +56,15 @@ function table(ctx: Ctx) {
 }
 
 function sofa(ctx: Ctx) {
-  rect(ctx, -14, -4, 28, 8, 2, "#1f6b62");
-  for (const x of [-11, -3.55, 3.9]) rect(ctx, x, -1.6, 7.1, 5.2, 1.2, "#4bb3a2");
-  rect(ctx, -14, -4, 28, 2.9, 1.4, "#2c8577");
-  rect(ctx, -14, -4, 3.2, 8, 1.4, "#2c8577");
-  rect(ctx, 10.8, -4, 3.2, 8, 1.4, "#2c8577");
+  rect(ctx, -19, -9, 38, 18, 3, "#1f6b62");
+  for (const x of [-14, -4.6, 4.8]) rect(ctx, x, -3.4, 9.2, 11.4, 1.8, "#4bb3a2");
+  rect(ctx, -19, -9, 38, 6, 2.6, "#2c8577");
+  rect(ctx, -19, -9, 5.4, 18, 2.6, "#2c8577");
+  rect(ctx, 13.6, -9, 5.4, 18, 2.6, "#2c8577");
   ctx.save();
-  ctx.translate(7.4, 0.6);
+  ctx.translate(9.2, 0.4);
   ctx.rotate(0.3);
-  rect(ctx, -1.9, -1.9, 3.8, 3.8, 0.8, "#f2c14e");
+  rect(ctx, -3.2, -3.2, 6.4, 6.4, 1.2, "#f2c14e");
   ctx.restore();
 }
 
@@ -139,25 +139,30 @@ function chair(ctx: Ctx) {
 }
 
 function plant(ctx: Ctx) {
-  oval(ctx, 0, 0, 2.6, 2.6, "#c8643c");
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + 0.3;
+  // A square pot, so that the corners are filled too.
+  rect(ctx, -9, -9, 18, 18, 2.5, "#a84f2c");
+  rect(ctx, -7.4, -7.4, 14.8, 14.8, 1.8, "#4a2c20");
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.3;
     const x = Math.cos(a);
     const y = Math.sin(a);
-    oval(ctx, x * 2.4, y * 2.4, 1.9, 1, i % 2 ? "#4fb35a" : "#7ed07a", a);
-    line(ctx, 0.3, "#2c7a3b", x, y, x * 3.5, y * 3.5);
+    oval(ctx, x * 5, y * 5, 3.9, 1.7, i % 2 ? "#4fb35a" : "#7ed07a", a);
+    line(ctx, 0.5, "#2c7a3b", x * 1.5, y * 1.5, x * 7.6, y * 7.6);
   }
-  oval(ctx, 0, 0, 0.9, 0.9, "#2c7a3b");
+  oval(ctx, 0, 0, 1.6, 1.6, "#2c7a3b");
 }
 
 function fan(ctx: Ctx) {
-  oval(ctx, 0, 0, 4, 4, "#40506f");
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 - 0.5;
-    oval(ctx, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 1.9, 1.15, "#eaf4ff", a + 0.5);
+  // A box fan: square housing, round grille.
+  rect(ctx, -9, -9, 18, 18, 2.5, "#8fa6c2");
+  oval(ctx, 0, 0, 8, 8, "#33415f");
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 - 0.5;
+    oval(ctx, Math.cos(a) * 3.9, Math.sin(a) * 3.9, 3.6, 2, "#eaf4ff", a + 0.45);
   }
-  ring(ctx, 0, 0, 3.6, 0.8, "#b9cbe0");
-  oval(ctx, 0, 0, 0.9, 0.9, "#ff8a5c");
+  for (const r of [3.4, 5.7]) ring(ctx, 0, 0, r, 0.35, "#8fa6c2");
+  ring(ctx, 0, 0, 8, 0.8, "#dce7f3");
+  oval(ctx, 0, 0, 1.8, 1.8, "#ff8a5c");
 }
 
 function bucket(ctx: Ctx) {
