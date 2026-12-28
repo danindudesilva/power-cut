@@ -10,7 +10,7 @@ import { CELL, COLS, ROWS, type Point, type Room } from "../core/room";
 import { fadeAt, popAt, shakeAt, wobbleAt } from "./effects";
 import { drawFigure } from "./figure";
 import { drawItem, itemReach } from "./furniture";
-import { line, oval, rect, ring, type Ctx } from "./shapes";
+import { line, oval, rect, ring, roundRect, type Ctx } from "./shapes";
 
 export const WORLD = { w: COLS * CELL, h: ROWS * CELL };
 
@@ -42,6 +42,25 @@ function light(s: State, now: number): number {
       return 1 - progress(s.darkSince, FADE_OUT_MS);
     case "result":
       return 1;
+  }
+}
+
+/** False when the picture stays the same until the state changes, so there is no need to redraw. */
+export function isMoving(s: State, now: number): boolean {
+  switch (s.phase) {
+    case "ready":
+    case "result":
+      return false;
+    case "viewing":
+      return now < s.since + FADE_IN_MS;
+    case "dark":
+      return (
+        now < s.since + FADE_OUT_MS || (s.pulseAt !== null && now < s.pulseAt + BED_PULSE_MS)
+      );
+    case "walking":
+      return now < s.darkSince + FADE_OUT_MS;
+    case "reveal":
+      return true;
   }
 }
 
@@ -145,8 +164,7 @@ function drawBedEdge(ctx: Ctx, s: State, now: number, strength: number) {
   ]) {
     ctx.globalAlpha = alpha * strength;
     ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.roundRect(bed.col * CELL + 1, bed.row * CELL + 1, 18, 18, 2);
+    roundRect(ctx, bed.col * CELL + 1, bed.row * CELL + 1, 18, 18, 2);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;

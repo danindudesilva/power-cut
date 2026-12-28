@@ -171,3 +171,35 @@ button:focus-visible {
 #mute[data-muted="false"] .off {
   display: none;
 }
+#app[data-phase="stats"] {
+  overflow-y: auto;
+  touch-action: pan-y;
+  user-select: text;
+  -webkit-user-select: text;
+  padding: 24px;
+}
+#app[data-phase="stats"] h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  margin: 0;
+}
+dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+/* The levels can be a long list, so they get their own line. */
+dl dd:last-child {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+#app a {
+  margin-top: 24px;
+  padding: 12px 0;
+  color: #ffd27a;
+}

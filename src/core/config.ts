@@ -49,3 +49,10 @@ export const LAUNCH_DATE = { year: 2027, month: 1, day: 1 };
 export const DAILY_MAX_LEAVES = 2;
 /** How long the share button says "Copied". */
 export const SHARE_NOTE_MS = 2000;
+
+/** Coming back after this long away counts as a new session. */
+export const SESSION_GAP_MS = 30 * 60 * 1000;
+/** Only the latest runs keep their level, so the saved data stays small. */
+export const RUN_LEVELS_KEPT = 100;
+/** A tap this soon after the walk ends was meant for the walk, so it doesn't skip the reveal. */
+export const SKIP_GUARD_MS = 700;

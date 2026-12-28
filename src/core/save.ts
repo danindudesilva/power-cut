@@ -1,5 +1,6 @@
 // The one saved object. Text in, checked data out: anything broken means starting fresh.
 import type { Walk } from "./game";
+import { emptyStats, type Stats } from "./stats";
 
 export const SAVE_VERSION = 1;
 
@@ -20,6 +21,7 @@ export type Save = {
   /** `day` is the last day that counted, won or lost. */
   streak: { count: number; day: number };
   daily: DailyRecord | null;
+  stats: Stats;
 };
 
 export const emptySave = (): Save => ({
@@ -28,6 +30,7 @@ export const emptySave = (): Save => ({
   best: 0,
   streak: { count: 0, day: 0 },
   daily: null,
+  stats: emptyStats(),
 });
 
 export function parseSave(text: string | null): Save {
@@ -48,7 +51,7 @@ const isCount = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
 const ENDS: Record<Walk["end"], true> = { candle: true, timeout: true, satDown: true, left: true };
 
 function isSave(v: Record<string, unknown>): v is Save {
-  const { settings, best, streak, daily } = v;
+  const { settings, best, streak, daily, stats } = v;
   return (
     isObject(settings) &&
     typeof settings.muted === "boolean" &&
@@ -56,6 +59,7 @@ function isSave(v: Record<string, unknown>): v is Save {
     isObject(streak) &&
     isCount(streak.count) &&
     isCount(streak.day) &&
+    isStats(stats) &&
     (daily === null ||
       (isObject(daily) &&
         isCount(daily.day) &&
@@ -65,11 +69,18 @@ function isSave(v: Record<string, unknown>): v is Save {
   );
 }
 
+const isStats = (v: unknown) =>
+  isObject(v) &&
+  [v.sessions, v.lastSeen, v.days, v.rooms, v.firstSessionRooms, v.runs, v.shares].every(isCount) &&
+  (v.lastDay === null || Number.isSafeInteger(v.lastDay)) &&
+  Array.isArray(v.levels) &&
+  v.levels.every(isCount);
+
 const isWalk = (v: unknown) =>
   isObject(v) &&
   Array.isArray(v.path) &&
   v.path.length > 0 &&
   v.path.every((p) => isObject(p) && Number.isFinite(p.x) && Number.isFinite(p.y)) &&
   typeof v.end === "string" &&
-  Object.hasOwn(ENDS, v.end) &&
+  Object.keys(ENDS).includes(v.end) &&
   Number.isFinite(v.ms);

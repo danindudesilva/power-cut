@@ -13,6 +13,7 @@ export function createSound(muted: boolean) {
           out.gain.value = muted ? 0 : 1;
           out.connect(ctx.destination);
           audio = { ctx, out };
+          hiss(ctx);
         }
         if (audio.ctx.state !== "running") void audio.ctx.resume().catch(() => {});
       } catch {
@@ -96,14 +97,26 @@ function noise(
   type: BiquadFilterType,
   frequency: number,
 ) {
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const source = ctx.createBufferSource();
-  source.buffer = buffer;
+  source.buffer = hiss(ctx);
+  source.loop = true;
   const filter = ctx.createBiquadFilter();
   filter.type = type;
   filter.frequency.value = frequency;
   source.connect(filter).connect(envelope(ctx, out, t, length, volume));
   source.start(t);
+  source.stop(t + length);
+}
+
+/** Half a second of noise, made once: making it during the fade to dark would drop frames. */
+const hisses = new WeakMap<BaseAudioContext, AudioBuffer>();
+function hiss(ctx: BaseAudioContext): AudioBuffer {
+  let buffer = hisses.get(ctx);
+  if (!buffer) {
+    buffer = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    hisses.set(ctx, buffer);
+  }
+  return buffer;
 }

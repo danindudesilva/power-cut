@@ -41,7 +41,7 @@ describe("the daily room", () => {
   });
 
   it("has no next room", () => {
-    const done = step(win(open(12)), { type: "skip" }, viewMs + 3001);
+    const done = step(win(open(12)), { type: "skip" }, viewMs + 4000);
     expect(done.state.phase).toBe("result");
     expect(update(done.state, { type: "next", seed: "x" }, 99999)).toBe(done.state);
   });
@@ -161,7 +161,7 @@ describe("streak", () => {
 
   it("doesn't count the same day twice", () => {
     const s = win(open(1));
-    const later = step(s, { type: "skip" }, viewMs + 3001);
+    const later = step(s, { type: "skip" }, viewMs + 4000);
     expect(later.save).toBe(s.save);
     expect(currentStreak(reload(later, 1).save, 1)).toBe(1);
   });
