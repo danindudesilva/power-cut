@@ -3,6 +3,7 @@ import {
   BED_PULSE_MS,
   LIFT_GRACE_MS,
   LIFT_RADIUS,
+  SKIP_GUARD_MS,
   START_LIVES,
 } from "./config";
 import { newRun, update, type GameEvent, type State } from "./game";
@@ -48,7 +49,7 @@ const walking = () => play(dark(), [WALK_AT, down(start)]);
 const outsideBed: Point = { x: start.x, y: 75 };
 /** Finishes a walk along the given points, then goes to the result. */
 const finish = (s: State, points: Point[]) =>
-  play(s, [WALK_AT + 2000, move(points)], [WALK_AT + 2001, { type: "skip" }]);
+  play(s, [WALK_AT + 2000, move(points)], [WALK_AT + 2000 + SKIP_GUARD_MS, { type: "skip" }]);
 
 describe("ready", () => {
   it("starts a run at level 1 with full lives and no score", () => {
@@ -240,7 +241,14 @@ describe("reveal", () => {
   it("goes to the result on a skip, but not on finger events left over from the walk", () => {
     const s = play(revealed(), [at + 1, move([start])], [at + 2, up()]);
     expect(s.phase).toBe("reveal");
-    expect(play(s, [at + 3, { type: "skip" }]).phase).toBe("result");
+    expect(play(s, [at + SKIP_GUARD_MS, { type: "skip" }]).phase).toBe("result");
+  });
+
+  it("isn't skipped by a finger that comes back just too late", () => {
+    const LIFT_AT = WALK_AT + 100;
+    const late = LIFT_AT + LIFT_GRACE_MS + 50;
+    const s = play(walking(), [LIFT_AT, up()], [late, tick], [late + 100, { type: "skip" }]);
+    expect(s.phase).toBe("reveal");
   });
 
   it("remembers the lives from before the walk, so they can count down", () => {
@@ -259,7 +267,7 @@ describe("show me", () => {
   });
 
   it("shows the solution after a failed walk without bumps", () => {
-    const s = play(walking(), [WALK_AT + walkMs, tick], [WALK_AT + walkMs + 1, { type: "skip" }]);
+    const s = play(walking(), [WALK_AT + walkMs, tick], [WALK_AT + walkMs + SKIP_GUARD_MS, { type: "skip" }]);
     expect(as(s, "result").walk.bumps).toEqual([]);
     expect(as(update(s, showMe, 50000), "result").showSolution).toBe(true);
   });
@@ -293,7 +301,7 @@ describe("result and scoring", () => {
 
   it("takes one life for not reaching the candle and stays on the level with a new room", () => {
     const at = WALK_AT + walkMs;
-    const s = as(play(walking(), [at, tick], [at + 1, { type: "skip" }]), "result");
+    const s = as(play(walking(), [at, tick], [at + SKIP_GUARD_MS, { type: "skip" }]), "result");
     expect(s).toMatchObject({ lives: START_LIVES - 1, score: 0 });
     const n = as(play(s, [50000, next]), "ready");
     expect(n).toMatchObject({ level: 1, lives: START_LIVES - 1 });
@@ -329,8 +337,8 @@ describe("app going to the background", () => {
     const at = WALK_AT + walkMs;
     const reveal = play(walking(), [at, tick]);
     expect(update(reveal, hidden, at + 1)).toBe(reveal);
-    const result = play(reveal, [at + 1, { type: "skip" }]);
-    expect(update(result, hidden, at + 2)).toBe(result);
+    const result = play(reveal, [at + SKIP_GUARD_MS, { type: "skip" }]);
+    expect(update(result, hidden, at + SKIP_GUARD_MS + 1)).toBe(result);
   });
 });
 

@@ -13,7 +13,9 @@ export async function shareResult(text: string, image: Blob | null): Promise<Sha
         await navigator.share(data);
         return "shared";
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
+        const name = error instanceof DOMException ? error.name : "";
+        // InvalidState means a share sheet is already open.
+        if (name === "AbortError" || name === "InvalidStateError") return "cancelled";
       }
   try {
     await navigator.clipboard.writeText(text);

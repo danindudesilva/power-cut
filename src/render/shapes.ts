@@ -2,9 +2,20 @@ export type Ctx = CanvasRenderingContext2D;
 
 export function rect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  roundRect(ctx, x, y, w, h, r);
   ctx.fill();
+}
+
+/** Starts a path. The browser's own roundRect is missing on iPhones before iOS 16. */
+export function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
 }
 
 export function oval(ctx: Ctx, x: number, y: number, rx: number, ry: number, fill: string, turn = 0) {

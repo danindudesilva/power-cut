@@ -6,6 +6,7 @@ const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : 
 /** Every word the player sees. */
 export const strings = {
   title: "Power Cut",
+  tagline: "Remember the room. Then walk it in the dark.",
   level: (n: number) => `Level ${n}`,
   lives: (n: number) => `Lives ${n}`,
   score: (n: number) => `Score ${n}`,
@@ -42,6 +43,21 @@ export const strings = {
     `${n === 0 ? "No bumps" : count(n, "bump", "bumps")} in ${(ms / 1000).toFixed(1)}s`,
   runOver: (score: number, best: number) =>
     `No lives left. Rooms finished: ${score}. Best: ${best}.`,
+  stats: {
+    title: "Power Cut: my numbers",
+    play: "Back to the game",
+    labels: {
+      sessions: "Sessions",
+      days: "Days played",
+      rooms: "Rooms played",
+      firstSessionRooms: "Rooms in the first session",
+      runs: "Endless runs",
+      shares: "Share taps",
+      best: "Best score",
+      streak: "Daily streak",
+      levels: "Level reached in each run",
+    },
+  },
   /** One of these is shown after every walk. At least 3 each. */
   lines: {
     clean: [

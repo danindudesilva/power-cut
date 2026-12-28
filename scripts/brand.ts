@@ -1,0 +1,72 @@
+// The icon and link preview, drawn with the game's own shapes. Run `npm run images` after a change.
+import { buildReplay, replayAt } from "../src/core/replay";
+import type { Item, Kind } from "../src/core/room";
+import { drawBed, drawBurst, drawCandle, glow } from "../src/render/canvas";
+import { drawFigure } from "../src/render/figure";
+import { drawItem } from "../src/render/furniture";
+import { line, type Ctx } from "../src/render/shapes";
+import { strings } from "../src/strings";
+
+const DARK = "#060914";
+
+export function drawIcon(ctx: Ctx, size: number) {
+  ctx.fillStyle = DARK;
+  ctx.fillRect(0, 0, size, size);
+  // The candle is about 9 units tall, and its middle is a little above its own zero point.
+  ctx.scale(size / 14, size / 14);
+  glow(ctx, { x: 7, y: 6.6 }, 9, 0.75);
+  drawCandle(ctx, { x: 7, y: 8.2 }, 0);
+}
+
+/** 1200 x 630. A made-up scene, not a real room. */
+export function drawPreview(ctx: Ctx) {
+  ctx.fillStyle = DARK;
+  ctx.fillRect(0, 0, 1200, 630);
+  ctx.scale(10, 10);
+  const item = (kind: Kind, col: number, row: number, w: number, h: number): Item => ({
+    id: 0,
+    kind,
+    col,
+    row,
+    w,
+    h,
+  });
+  // Room shapes are drawn upright, so the scene is laid out from left to right.
+  ctx.save();
+  ctx.translate(3, 36);
+  drawBed(ctx, { col: 0, row: 0, w: 2, h: 2 });
+  ctx.restore();
+  ctx.save();
+  ctx.translate(-2, 6);
+  drawItem(ctx, item("dog", 4, 4, 2, 1), true, 0, 0);
+  drawItem(ctx, item("chair", 8, 3, 1, 1), false, 0, 0);
+  ctx.restore();
+
+  const path = [
+    { x: 14, y: 46 },
+    { x: 30, y: 53 },
+    { x: 50, y: 50 },
+    { x: 70, y: 45 },
+  ];
+  line(ctx, 3, "rgba(255, 210, 122, 0.2)", ...path.flatMap((p) => [p.x, p.y]));
+  line(ctx, 1.1, "#fff3d6", ...path.flatMap((p) => [p.x, p.y]));
+  drawBurst(ctx, 44, 40, 1, 1.1);
+  const replay = buildReplay(path, []);
+  drawFigure(ctx, replayAt(replay, replay.arriveMs - 60), false, null);
+
+  glow(ctx, { x: 104, y: 40 }, 34, 0.7);
+  ctx.save();
+  ctx.translate(104, 42);
+  ctx.scale(2, 2);
+  drawCandle(ctx, { x: 0, y: 0 }, 0);
+  ctx.restore();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#ffd27a";
+  ctx.font = "bold 11px system-ui, sans-serif";
+  ctx.fillText(strings.title, 5, 15);
+  ctx.fillStyle = "#dfe5f7";
+  ctx.font = "4.2px system-ui, sans-serif";
+  ctx.fillText(strings.tagline, 5.4, 23);
+}

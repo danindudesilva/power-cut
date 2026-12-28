@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SKIP_GUARD_MS } from "../src/core/config";
 import { DAILY_LEVEL, bumps, generateRoom, type Point } from "../src/core/room";
 
 const at = (day: number, time = "12:00:00") => `/?today=2027-01-${String(day).padStart(2, "0")}T${time}`;
@@ -18,6 +19,7 @@ async function drag(page: Page, points: Point[]) {
   for (const p of points.slice(1)) await page.mouse.move(...to(p), { steps: 4 });
   await page.mouse.up();
   await phase(page, "reveal");
+  await page.waitForTimeout(SKIP_GUARD_MS + 100);
   await page.locator("#room").click();
   await phase(page, "result");
 }

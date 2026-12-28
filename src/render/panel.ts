@@ -13,8 +13,11 @@ const find = <T extends HTMLElement>(id: string) =>
 function setText(el: HTMLElement, text: string) {
   if (el.textContent !== text) el.textContent = text;
 }
+function setHidden(el: HTMLElement, hidden: boolean) {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
 function setLabel(button: HTMLButtonElement, label: string | null) {
-  button.hidden = label === null;
+  setHidden(button, label === null);
   if (label !== null) setText(button, label);
 }
 
@@ -58,8 +61,7 @@ export function createPanel(actions: Actions) {
   return (s: State, now: number, info: Info) => {
     const { save, today } = info;
     const phaseChanged = app.dataset.phase !== s.phase;
-    app.dataset.phase = s.phase;
-    app.dataset.mode = s.daily ? "daily" : "endless";
+    if (phaseChanged) app.dataset.phase = s.phase;
 
     const { muted } = save.settings;
     if (mute.dataset.muted !== String(muted)) {
@@ -67,7 +69,7 @@ export function createPanel(actions: Actions) {
       mute.dataset.muted = String(muted);
     }
 
-    bar.hidden = s.phase !== "viewing";
+    setHidden(bar, s.phase !== "viewing");
     if (s.phase === "viewing") {
       const left = 1 - (now - s.since) / difficulty(s.level).viewMs;
       barFill.style.transform = `scaleX(${Math.min(Math.max(left, 0), 1)})`;
@@ -75,7 +77,7 @@ export function createPanel(actions: Actions) {
 
     // The reveal must not give away how the walk went before the figure gets there.
     const bumps = s.phase === "reveal" ? replayAt(s.walk.replay, now - s.since).bumps : 0;
-    score.hidden = s.daily !== null;
+    setHidden(score, s.daily !== null);
     if (s.daily) {
       setText(level, strings.daily(s.daily.day));
       if (s.phase === "ready" || s.phase === "result")
@@ -92,7 +94,7 @@ export function createPanel(actions: Actions) {
     const newDay = dailyOver && !dailyDone(save, today);
     setText(headline, headlineFor(s, bumps));
     setText(details, detailsFor(s, save));
-    countdown.hidden = !dailyOver;
+    setHidden(countdown, !dailyOver);
     if (dailyOver)
       setText(
         countdown,

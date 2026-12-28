@@ -5,6 +5,7 @@ import {
   DAILY_MAX_LEAVES,
   LIFT_GRACE_MS,
   LIFT_RADIUS,
+  SKIP_GUARD_MS,
   START_LIVES,
 } from "./config";
 import { buildReplay, type Replay } from "./replay";
@@ -124,7 +125,7 @@ export function update(before: State, event: GameEvent, now: number): State {
         ? leave(s, event.seed)
         : s;
     case "skip":
-      return s.phase === "reveal" ? toResult(s) : s;
+      return s.phase === "reveal" && now >= s.since + SKIP_GUARD_MS ? toResult(s) : s;
     case "showMe":
       return s.phase === "result" && !s.showSolution && canShowSolution(s.walk)
         ? { ...s, showSolution: true }

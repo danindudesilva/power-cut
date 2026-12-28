@@ -45,6 +45,13 @@ describe("shareResult", () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it("ignores a second tap while the share sheet is open", async () => {
+    const writeText = vi.fn();
+    browser({ share: fail("InvalidStateError"), canShare: () => true, clipboard: { writeText } });
+    expect(await shareResult("hello", image)).toBe("cancelled");
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it("says so when nothing works", async () => {
     browser({ clipboard: { writeText: fail("NotAllowedError") } });
     expect(await shareResult("hello", image)).toBe("failed");

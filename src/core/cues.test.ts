@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SKIP_GUARD_MS } from "./config";
 import { cues, type Cue } from "./cues";
 import { newRun, update, type GameEvent, type State } from "./game";
 import { difficulty } from "./room";
@@ -62,7 +63,8 @@ describe("cues", () => {
   });
 
   it("plays nothing more after a skip", () => {
-    const skipped = update(straight, { type: "skip" }, T + 50);
-    expect(cues(straight, skipped, T + 40, T + 5000)).toEqual([]);
+    const skipped = update(straight, { type: "skip" }, T + SKIP_GUARD_MS);
+    expect(skipped.phase).toBe("result");
+    expect(cues(straight, skipped, T + SKIP_GUARD_MS - 10, T + 5000)).toEqual([]);
   });
 });
