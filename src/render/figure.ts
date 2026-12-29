@@ -21,7 +21,7 @@ export function drawFigure(ctx: Ctx, f: Frame, hurt: boolean, end: Walk["end"] |
   oval(ctx, SHADOW.x, 3.4, 3.2, 1.6, COLORS.ink);
   ctx.globalAlpha = alpha;
 
-  const p = createPen(ctx);
+  const p = createPen(ctx, { scale: SIZE });
   if (sitting) for (const x of [-1.6, 1.6]) p.oval(x, 4, 0.9, 1.1, "skin");
   else for (const side of [-1, 1]) p.oval(side * 1.1, 3.6 - Math.max(0, side * step) * 1.2, 1, 0.7, "skin");
   // Leans from foot to foot.

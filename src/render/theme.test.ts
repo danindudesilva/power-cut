@@ -47,7 +47,7 @@ describe("the theme", () => {
       .filter((f) => /\.(ts|css)$/.test(f) && !f.endsWith(".test.ts") && !f.endsWith("theme.ts"))
       .map((f) => `src/${f}`);
     const found = [...files, "index.html"].filter((f) =>
-      /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?=["';])/i.test(readFileSync(f, "utf8")),
+      /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?=["';])|\b(rgb|hsl)a?\(/i.test(readFileSync(f, "utf8")),
     );
     expect(found).toEqual([]);
   });

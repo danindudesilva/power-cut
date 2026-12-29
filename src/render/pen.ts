@@ -1,5 +1,5 @@
 // How every shape is inked: flat colour, a shaded lower right and a thin outline in its own colour.
-import { COLORS, DETAIL_ALPHA, LINE, SHADE, lineColor, type ColorName } from "./theme";
+import { COLORS, DETAIL_ALPHA, DOTS_ALPHA, LINE, SHADE, lineColor, type ColorName } from "./theme";
 import type { Ctx } from "./shapes";
 
 type Spot = [x: number, y: number];
@@ -20,9 +20,13 @@ function roundedBox(x: number, y: number, w: number, h: number, r: number): Path
 
 /**
  * `turned` says that the item was rotated a quarter turn, so that light still comes from the top
- * left and faces stay upright. `awake` opens the eyes.
+ * left and faces stay upright. `awake` opens the eyes. `scale` is how much the drawing is enlarged,
+ * so that outlines and shading keep the same size as everywhere else.
  */
-export function createPen(ctx: Ctx, { turned = false, awake = false } = {}) {
+export function createPen(ctx: Ctx, { turned = false, awake = false, scale = 1 } = {}) {
+  const outlineWidth = LINE.outline / scale;
+  const shade = { x: SHADE.x / scale, y: SHADE.y / scale };
+
   function paint(path: Path2D, color: ColorName, outline = true) {
     ctx.fillStyle = COLORS[color];
     ctx.fill(path);
@@ -30,7 +34,8 @@ export function createPen(ctx: Ctx, { turned = false, awake = false } = {}) {
     ctx.clip(path);
     const rest = new Path2D();
     rest.rect(-9, -9, 60, 60);
-    const shift = turned ? new DOMMatrix([1, 0, 0, 1, SHADE.y, -SHADE.x]) : new DOMMatrix([1, 0, 0, 1, SHADE.x, SHADE.y]);
+    const [dx, dy] = turned ? [shade.y, -shade.x] : [shade.x, shade.y];
+    const shift = new DOMMatrix([1, 0, 0, 1, dx, dy]);
     rest.addPath(path, shift);
     ctx.globalAlpha *= SHADE.alpha;
     ctx.fillStyle = COLORS.ink;
@@ -38,7 +43,7 @@ export function createPen(ctx: Ctx, { turned = false, awake = false } = {}) {
     ctx.restore();
     if (!outline) return;
     ctx.strokeStyle = lineColor(color);
-    ctx.lineWidth = LINE.outline;
+    ctx.lineWidth = outlineWidth;
     ctx.stroke(path);
   }
 
@@ -107,7 +112,7 @@ export function createPen(ctx: Ctx, { turned = false, awake = false } = {}) {
     },
     /** A coloured bar with an outline. */
     bar(points: Spot[], width: number, color: ColorName) {
-      stroke(width + LINE.outline * 2, lineColor(color), points);
+      stroke(width + outlineWidth * 2, lineColor(color), points);
       stroke(width, COLORS[color], points);
     },
     /** A thin dark line inside a shape. */
@@ -131,7 +136,7 @@ export function createPen(ctx: Ctx, { turned = false, awake = false } = {}) {
     },
     dots(x: number, y: number, w: number, h: number) {
       ctx.save();
-      ctx.globalAlpha *= 0.55;
+      ctx.globalAlpha *= DOTS_ALPHA;
       ctx.fillStyle = COLORS.cream;
       for (let dx = 2.2; dx < w - 1; dx += 4)
         for (let dy = 2.2; dy < h - 1; dy += 4) {

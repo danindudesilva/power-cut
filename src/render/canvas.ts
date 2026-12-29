@@ -13,11 +13,10 @@ import { drawItem, itemReach } from "./furniture";
 import type { Pen } from "./pen";
 import { line, oval, ring, roundRect, type Ctx } from "./shapes";
 import { stamp } from "./sprite";
-import { COLORS, FONT, GLOW, LINE, lineColor } from "./theme";
+import { COLORS, FONT, GLOW, LINE, MARK, lineColor } from "./theme";
 
 export const WORLD = { w: COLS * CELL, h: ROWS * CELL };
 
-const MARK_SIZE = 6.2;
 /** The flame would be cut off by the wall, so the candle is drawn a little below its real spot. */
 const CANDLE_DROP = 2.4;
 /** From the middle of the figure to its hand. */
@@ -99,13 +98,13 @@ export function draw(ctx: Ctx, s: State, now: number, reduced: boolean) {
   glow(ctx, s.room.candle, grow(GLOW.radius, GLOW.arriveRadius), grow(GLOW.alpha, GLOW.arriveAlpha));
 
   if (s.phase === "walking" && s.pointer !== null)
-    glow(ctx, s.path[s.path.length - 1], 9, 0.35);
+    glow(ctx, s.path[s.path.length - 1], GLOW.fingerRadius, GLOW.fingerAlpha);
   if (s.phase === "result" && s.showSolution) drawSolution(ctx, s.room.solution);
   if (walk && frame) {
     ctx.globalAlpha = lit;
     drawTrail(ctx, walk, frame);
     for (const b of walk.replay.bumps)
-      if (ms >= b.atMs) ring(ctx, b.at.x, b.at.y, 1.3, 0.8, COLORS.bad);
+      if (ms >= b.atMs) ring(ctx, b.at.x, b.at.y, MARK.spot, LINE.spot, COLORS.bad);
     const hurt = lastBump !== null && !frame.moving && ms < lastBump.atMs + lastBump.pauseMs;
     drawFigure(ctx, frame, hurt, ms >= walk.replay.arriveMs ? walk.end : null);
     ctx.globalAlpha = 1;
@@ -167,7 +166,7 @@ function drawBedEdge(ctx: Ctx, s: State, now: number, strength: number) {
   }
   ctx.strokeStyle = COLORS.bedEdge;
   for (const [width, alpha] of [
-    [3.2 + 2 * pulse, 0.12 + 0.18 * pulse],
+    [LINE.bedHalo + 2 * pulse, GLOW.bedAlpha + 0.18 * pulse],
     [LINE.bedEdge + 0.8 * pulse, 1],
   ]) {
     ctx.globalAlpha = alpha * strength;
@@ -231,8 +230,8 @@ function drawTrail(ctx: Ctx, walk: Walk, frame: Frame) {
 function drawSolution(ctx: Ctx, solution: Point[]) {
   const points = solution.flatMap((p) => [p.x, p.y]);
   // Solid, so it can't be mistaken for the dotted path that was walked.
-  line(ctx, 3, COLORS.cream, ...points);
-  line(ctx, 1.6, COLORS.solution, ...points);
+  line(ctx, LINE.solutionEdge, COLORS.cream, ...points);
+  line(ctx, LINE.solution, COLORS.solution, ...points);
 }
 
 /** A numbered comic-book burst beside the place it happened. */
@@ -251,7 +250,7 @@ export function drawBurst(ctx: Ctx, x: number, y: number, n: number, scale: numb
   ctx.scale(scale, scale);
   ctx.beginPath();
   for (let i = 0; i < 18; i++) {
-    const r = i % 2 ? MARK_SIZE * 0.6 : MARK_SIZE;
+    const r = i % 2 ? MARK.size * MARK.inner : MARK.size;
     const a = (i / 18) * Math.PI * 2;
     ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
   }
@@ -263,7 +262,7 @@ export function drawBurst(ctx: Ctx, x: number, y: number, n: number, scale: numb
   ctx.lineJoin = "round";
   ctx.stroke();
   ctx.fillStyle = COLORS.ink;
-  ctx.font = `bold 5.2px ${FONT}`;
+  ctx.font = `bold ${MARK.text}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(String(n), 0, 0.4);

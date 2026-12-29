@@ -1,5 +1,6 @@
 // The locked look: "Warm Oat". Every colour, line weight and corner size in the game comes from here.
 // Animation timings are in core/config.ts. The page's own styles get UI through vite.config.ts.
+import { POPUP_FADE_MS } from "../core/config";
 
 export const COLORS = {
   ink: "#241a2b",
@@ -69,13 +70,36 @@ export function lineColor(name: ColorName): string {
 }
 
 /** In world units, like everything drawn in the room. */
-export const LINE = { outline: 0.42, plank: 0.45, trail: 1.5, trailGap: 4, mark: 0.5, bedEdge: 1 };
+export const LINE = {
+  outline: 0.42,
+  plank: 0.45,
+  trail: 1.5,
+  trailGap: 4,
+  solution: 1.6,
+  solutionEdge: 3,
+  mark: 0.5,
+  spot: 0.8,
+  bedEdge: 1,
+  bedHalo: 3.2,
+};
+/** The numbered star, and the ring where the bump happened. */
+export const MARK = { size: 6.2, inner: 0.6, text: 5.2, spot: 1.3 };
 /** The lower right of every shape is a little darker, because the light comes from the top left. */
 export const SHADE = { alpha: 0.16, x: -0.75, y: -0.95 };
 /** Thin details inside a shape, such as the spines of books. */
 export const DETAIL_ALPHA = 0.6;
+/** The dots on the blanket and the tablecloth. */
+export const DOTS_ALPHA = 0.55;
 export const SHADOW = { alpha: 0.24, x: 0.7, y: 1.3 };
-export const GLOW = { radius: 19, alpha: 0.75, arriveRadius: 27, arriveAlpha: 0.9 };
+export const GLOW = {
+  radius: 19,
+  alpha: 0.75,
+  arriveRadius: 27,
+  arriveAlpha: 0.9,
+  fingerRadius: 9,
+  fingerAlpha: 0.35,
+  bedAlpha: 0.12,
+};
 export const FONT = "system-ui, sans-serif";
 
 /** The page around the room. The names become CSS variables, such as --card. */
@@ -96,5 +120,10 @@ export const UI = {
   timer: COLORS.flame,
   /** What the pop-up dims the room with. */
   shade: "rgba(23, 19, 42, 0.55)",
+  "card-shadow": "rgba(36, 26, 43, 0.5)",
   radius: "18px",
+  "radius-small": "12px",
+  "radius-button": "24px",
+  font: FONT,
+  "popup-fade": `${POPUP_FADE_MS}ms`,
 } as const;

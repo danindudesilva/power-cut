@@ -18,7 +18,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   background: var(--page);
   color: var(--page-text);
-  font: 16px/1.35 system-ui, sans-serif;
+  font: 16px/1.35 var(--font);
 }
 #app {
   display: flex;
@@ -102,9 +102,9 @@ footer {
   border: 2px solid var(--edge);
   /* The second shadow dims everything behind the card. */
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.5),
+    0 10px 30px var(--card-shadow),
     0 0 0 100vmax var(--shade);
-  animation: appear 0.2s ease-out;
+  animation: appear var(--popup-fade) ease-out;
 }
 #card.guarded {
   pointer-events: none;
@@ -165,7 +165,7 @@ footer {
 }
 #run-stats .new {
   padding: 1px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-small);
   background: var(--good);
   color: var(--button-text);
   font-weight: 700;
@@ -175,7 +175,7 @@ footer {
   gap: 0;
   margin-top: 14px;
   padding: 2px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-small);
   background: var(--inset);
   font-size: 16px;
 }
@@ -244,7 +244,7 @@ button:focus-visible {
   min-width: 96px;
   padding: 0 14px;
   white-space: nowrap;
-  border-radius: 24px;
+  border-radius: var(--radius-button);
   font-weight: 700;
 }
 #button {
