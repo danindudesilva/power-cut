@@ -29,6 +29,8 @@ async function walk(page: Page, points: Point[], seed = SEED) {
   for (const p of points.slice(1)) await page.mouse.move(...at(p), { steps: 4 });
   await page.mouse.up();
   await expect(app).toHaveAttribute("data-phase", "reveal");
+  // Only the bump count goes below the room now. An empty box there looks broken.
+  await expect(page.locator("#card")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 }
 
 async function walkToResult(page: Page, points: Point[], seed = SEED) {

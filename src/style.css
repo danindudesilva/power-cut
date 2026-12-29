@@ -135,8 +135,12 @@ footer {
   font-weight: 700;
   line-height: 1.25;
 }
+/* Just the bump count, without a box that would be empty until the first bump. */
+[data-phase="reveal"] #card {
+  background: none;
+}
 [data-phase="reveal"] #headline {
-  color: var(--bad);
+  color: var(--page-accent);
   font-size: 26px;
 }
 #success {
