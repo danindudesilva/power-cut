@@ -32,7 +32,7 @@ test("one attempt a day, kept after a reload, and a new room at midnight", async
   await drag(page, room.solution);
   await expect(page.getByText("Streak 1")).toBeVisible();
   const popup = page.getByRole("dialog");
-  await expect(popup).toContainText("Success!");
+  await expect(popup.locator("#success")).toBeVisible();
   await expect(popup.getByText(/^Next room in 1[12]:\d\d:\d\d$/)).toBeVisible();
   await expect(popup.getByRole("button", { name: "Share" })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Endless" })).toBeVisible();

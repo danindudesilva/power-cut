@@ -57,9 +57,9 @@ The first launch opens endless at level 1 with one line of help: "Remember the r
 This is the moment people will share. Give it the most polish.
 - Lights fade up over 200 ms. A small figure walks the recorded path in 1.5 to 2.5 seconds, whatever the original speed.
 - At each bump: a short pause, the item wobbles, a thud, a small shake and a mark. Bump numbers count up.
-- Then show one line chosen by outcome, such as "The dog did not appreciate that." Write at least 3 for each item kind, 3 for a clean walk and 3 for failing.
+- Then show one line chosen by outcome, such as "The dog did not appreciate that." Write at least 8 for each item kind, 8 for a clean walk and 8 for each way of failing (3 for leaving the daily room). In endless, lines take turns: none comes back until all of its kind have been shown.
 - The result is a pop-up over the dimmed room, holding the text and every button. It ignores taps for its first 400 ms, so a double tap that skips the reveal can't also press a button.
-- A clean walk shows "Success!" and the funny line. In endless, any other walk shows how it failed, if it did, and "You have only 2 bumps left."; when the run ends it shows the rooms finished and the best score instead. The daily room has no lives, so it shows the number of bumps. The time is only in the share text.
+- A clean walk shows a short title such as "Success!", which takes turns the same way, and the funny line. In endless, any other walk shows how it failed, if it did, and "You have only 2 bumps left."; when the run ends it shows the rooms finished and the best score instead. The daily room has no lives, so it shows the number of bumps. The time is only in the share text.
 - After a failed or bumpy walk, a "Show me" button draws `room.solution`. The text and the remaining buttons then move below the room, so they don't cover it.
 
 ## 6. Sharing

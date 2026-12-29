@@ -1,7 +1,7 @@
 import { POPUP_GUARD_MS } from "../core/config";
 import { currentStreak, dailyDone } from "../core/daily";
-import { canShowSolution, type State } from "../core/game";
-import { pickLine } from "../core/line";
+import { canShowSolution, type State, type Walk } from "../core/game";
+import { pickFresh, pickLine, type LineAbout } from "../core/line";
 import { replayAt } from "../core/replay";
 import { difficulty } from "../core/room";
 import type { Save } from "../core/save";
@@ -31,6 +31,32 @@ export type Info = {
   shareNote: string | null;
 };
 
+type Words = { success: string; line: string };
+
+/**
+ * Chooses the words for each walk once, so they stay the same while the result is open. Lines take
+ * turns within a visit. The daily result opens again after a reload, so its words depend only on
+ * the walk.
+ */
+function createWords() {
+  const used = new Map<LineAbout | "success", number[]>();
+  const chosen = new WeakMap<Walk, Words>();
+  return (walk: Walk, daily: boolean): Words => {
+    const known = chosen.get(walk);
+    if (known) return known;
+    const { about, pick } = pickLine(walk);
+    const choose = (from: LineAbout | "success", lines: string[]) => {
+      const next = pickFresh(daily ? [] : (used.get(from) ?? []), lines.length, pick);
+      if (!daily) used.set(from, next.used);
+      return lines[next.index];
+    };
+    const line = choose(about, strings.lines[about]);
+    const words = { line, success: about === "clean" ? choose("success", strings.success) : "" };
+    chosen.set(walk, words);
+    return words;
+  };
+}
+
 /** Fills in the text and buttons around the canvas. */
 export function createPanel(actions: Actions) {
   const app = find("app");
@@ -59,6 +85,7 @@ export function createPanel(actions: Actions) {
   share.addEventListener("click", actions.share);
   mode.addEventListener("click", actions.mode);
   mute.addEventListener("click", actions.mute);
+  const wordsFor = createWords();
   let first = true;
   /** When the result pop-up opened, or null while it is closed. */
   let openedAt: number | null = null;
@@ -109,13 +136,13 @@ export function createPanel(actions: Actions) {
       }
     }
     card.classList.toggle("guarded", openedAt !== null && now < openedAt + POPUP_GUARD_MS);
-    const clean = s.phase === "result" && s.walk.end === "candle" && s.walk.bumps.length === 0;
-    setText(success, clean ? strings.success : "");
-    setHidden(success, !clean);
+    const words = s.phase === "result" ? wordsFor(s.walk, s.daily !== null) : null;
+    setText(success, words?.success ?? "");
+    setHidden(success, !words?.success);
 
     const dailyOver = s.phase === "result" && s.daily !== null;
     const newDay = dailyOver && !dailyDone(save, today);
-    setText(headline, headlineFor(s, bumps));
+    setText(headline, words?.line ?? strings.bumpCount(bumps));
     setText(details, detailsFor(s, save));
     setHidden(countdown, !dailyOver);
     if (dailyOver)
@@ -137,14 +164,6 @@ export function createPanel(actions: Actions) {
       [main, share].find((b) => !b.hidden)?.focus({ preventScroll: true });
     first = false;
   };
-}
-
-function headlineFor(s: State, bumps: number): string {
-  if (s.phase === "reveal") return strings.bumpCount(bumps);
-  if (s.phase !== "result") return "";
-  const { about, pick } = pickLine(s.walk);
-  const lines = strings.lines[about];
-  return lines[pick % lines.length];
 }
 
 function detailsFor(s: State, save: Save): string {

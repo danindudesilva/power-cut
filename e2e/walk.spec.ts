@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SKIP_GUARD_MS } from "../src/core/config";
+import { strings } from "../src/strings";
 import { bumps, generateRoom, type Point } from "../src/core/room";
 
 const SEED = "e2e-1";
@@ -47,7 +48,7 @@ async function coversRoom(page: Page) {
 
 test("dragging along the solution clears level 1", async ({ page }) => {
   await walkToResult(page, room.solution);
-  await expect(page.getByRole("dialog")).toContainText("Success!");
+  expect(strings.success).toContain(await page.locator("#success").textContent());
   await expect(page.locator("#message")).not.toContainText(/bump|\d/);
   expect(await coversRoom(page)).toBe(true);
   await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
@@ -65,7 +66,8 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
   await expect(page.getByRole("dialog")).toContainText(
     left > 0 ? `You have only ${left} bump${left === 1 ? "" : "s"} left.` : "No lives left.",
   );
-  await expect(page.locator("#message")).not.toContainText(/\d\.\ds|Success/);
+  await expect(page.locator("#message")).not.toContainText(/\d\.\ds/);
+  await expect(page.locator("#success")).toBeHidden();
   await expect(page.getByText(`Lives ${Math.max(0, 3 - expected)}`)).toBeVisible();
   await page.getByRole("button", { name: "Show me" }).click();
   await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
