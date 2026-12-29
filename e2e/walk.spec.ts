@@ -7,9 +7,9 @@ const SEED = "e2e-1";
 const room = generateRoom(SEED, 1);
 
 /** Turns the lights on, waits for the dark, then drags through the points. */
-async function walk(page: Page, points: Point[]) {
+async function walk(page: Page, points: Point[], seed = SEED) {
   const app = page.locator("#app");
-  await page.goto(`/?seed=${SEED}`);
+  await page.goto(`/?seed=${seed}`);
   await expect(app).toHaveAttribute("data-phase", "ready");
   await page.screenshot({ path: test.info().outputPath("1-ready.png") });
   await page.getByRole("button", { name: "Lights on" }).click();
@@ -31,8 +31,8 @@ async function walk(page: Page, points: Point[]) {
   await expect(app).toHaveAttribute("data-phase", "reveal");
 }
 
-async function walkToResult(page: Page, points: Point[]) {
-  await walk(page, points);
+async function walkToResult(page: Page, points: Point[], seed = SEED) {
+  await walk(page, points, seed);
   await expect(page.locator("#app")).toHaveAttribute("data-phase", "result");
   await page.waitForTimeout(300);
   await page.screenshot({ path: test.info().outputPath("4-result.png") });
@@ -63,9 +63,11 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
   expect(expected).toBeGreaterThan(0);
   await walkToResult(page, [room.start, room.candle]);
   const left = 3 - expected;
+  expect(left).toBeGreaterThan(0);
   await expect(page.getByRole("dialog")).toContainText(
-    left > 0 ? `You have only ${left} bump${left === 1 ? "" : "s"} left.` : "No lives left.",
+    `You have only ${left} bump${left === 1 ? "" : "s"} left.`,
   );
+  await expect(page.locator("#run-stats")).toBeHidden();
   await expect(page.locator("#message")).not.toContainText(/\d\.\ds/);
   await expect(page.locator("#success")).toBeHidden();
   await expect(page.getByText(`Lives ${Math.max(0, 3 - expected)}`)).toBeVisible();
@@ -76,6 +78,35 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
   const card = (await page.locator("#card").boundingBox())!;
   expect(card.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
   await expect(page.locator("#button")).toBeVisible();
+});
+
+test("the end of a run shows a title and the numbers on their own lines", async ({ page }) => {
+  const seeds = Array.from({ length: 200 }, (_, i) => `over-${i}`);
+  const seed = seeds.find((s) => {
+    const r = generateRoom(s, 1);
+    return bumps([r.start, r.candle], r.items).length >= 3;
+  })!;
+  const { start, candle } = generateRoom(seed, 1);
+  await walkToResult(page, [start, candle], seed);
+  const popup = page.getByRole("dialog");
+  expect(strings.titles.over).toContain(await popup.locator("#success").textContent());
+  await expect(popup.locator("#run-stats dt")).toHaveText(["Rooms finished", "Best"]);
+  await expect(popup.locator("#run-stats dd")).toHaveText(["1", "1"]);
+  const [rooms, best] = await popup.locator("#run-stats dt").all();
+  expect((await best.boundingBox())!.y).toBeGreaterThan((await rooms.boundingBox())!.y);
+
+  // Below the room there is less space, and nothing may be cut off.
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.locator("#run-stats")).toBeVisible();
+  const canvas = (await page.locator("#room").boundingBox())!;
+  const card = (await page.locator("#card").boundingBox())!;
+  expect(card.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
+  expect(card.y + card.height).toBeLessThanOrEqual(740);
+  await page.screenshot({ path: test.info().outputPath("5-show-me.png") });
+  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(page.getByText("Lives 3")).toBeVisible();
+  await expect(page.locator("#run-stats")).toBeHidden();
 });
 
 test("a double tap that skips the reveal doesn't also start the next room", async ({ page }) => {

@@ -131,6 +131,47 @@ footer {
   font-size: 28px;
   font-weight: 700;
 }
+.over #success {
+  color: #ff8176;
+}
+/* Below the room there is only space for the line, the numbers and the button. */
+.over:not(.popup) #success {
+  display: none;
+}
+#run-stats {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 14px;
+}
+#run-stats div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+#run-stats dd {
+  color: #ffd27a;
+  text-align: right;
+}
+.popup #run-stats {
+  flex-direction: column;
+  gap: 0;
+  margin-top: 14px;
+  padding: 2px 16px;
+  border-radius: 12px;
+  background: #0b1020;
+  font-size: 16px;
+}
+.popup #run-stats div {
+  padding: 8px 0;
+}
+.popup #run-stats div + div {
+  border-top: 1px solid #2b3557;
+}
+.popup #run-stats dd {
+  font-size: 22px;
+}
 .popup #headline {
   font-size: 18px;
 }
@@ -249,7 +290,7 @@ dd {
   text-align: right;
 }
 /* The levels can be a long list, so they get their own line. */
-dl dd:last-child {
+#app[data-phase="stats"] dd:last-child {
   grid-column: 1 / -1;
   text-align: left;
 }

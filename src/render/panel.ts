@@ -32,7 +32,7 @@ export type Info = {
 };
 
 type Words = { title: string; line: string };
-const titles: Partial<Record<LineAbout, string[]>> = strings.titles;
+const titles: Partial<Record<LineAbout | "over", string[]>> = strings.titles;
 
 /**
  * Chooses the words for each walk once, so they stay the same while the result is open. Lines take
@@ -42,7 +42,7 @@ const titles: Partial<Record<LineAbout, string[]>> = strings.titles;
 function createWords() {
   const used = new Map<string[], number[]>();
   const chosen = new WeakMap<Walk, Words>();
-  return (walk: Walk, candle: Point, daily: boolean): Words => {
+  return (walk: Walk, candle: Point, daily: boolean, over: boolean): Words => {
     const known = chosen.get(walk);
     if (known) return known;
     const { about, pick } = pickLine(walk, candle);
@@ -51,7 +51,7 @@ function createWords() {
       if (!daily) used.set(lines, next.used);
       return lines[next.index];
     };
-    const titlesFor = titles[about];
+    const titlesFor = titles[over ? "over" : about];
     const words = {
       title: titlesFor ? choose(titlesFor) : "",
       line: choose(strings.lines[about]),
@@ -72,6 +72,11 @@ export function createPanel(actions: Actions) {
   const card = find("card");
   const success = find("success");
   const headline = find("headline");
+  const runStats = find("run-stats");
+  const roomsValue = find("rooms-value");
+  const bestValue = find("best-value");
+  setText(find("rooms-label"), strings.roomsFinished);
+  setText(find("best-label"), strings.best);
   const details = find("details");
   const countdown = find("countdown");
   const note = find("note");
@@ -140,14 +145,21 @@ export function createPanel(actions: Actions) {
       }
     }
     card.classList.toggle("guarded", openedAt !== null && now < openedAt + POPUP_GUARD_MS);
-    const words = s.phase === "result" ? wordsFor(s.walk, s.room.candle, s.daily !== null) : null;
+    const over = s.phase === "result" && !s.daily && s.lives === 0;
+    card.classList.toggle("over", over);
+    setHidden(runStats, !over);
+    if (over) {
+      setText(roomsValue, String(s.score));
+      setText(bestValue, String(save.best));
+    }
+    const words = s.phase === "result" ? wordsFor(s.walk, s.room.candle, s.daily !== null, over) : null;
     setText(success, words?.title ?? "");
     setHidden(success, !words?.title);
 
     const dailyOver = s.phase === "result" && s.daily !== null;
     const newDay = dailyOver && !dailyDone(save, today);
     setText(headline, words?.line ?? strings.bumpCount(bumps));
-    setText(details, detailsFor(s, save));
+    setText(details, detailsFor(s));
     setHidden(countdown, !dailyOver);
     if (dailyOver)
       setText(
@@ -170,7 +182,7 @@ export function createPanel(actions: Actions) {
   };
 }
 
-function detailsFor(s: State, save: Save): string {
+function detailsFor(s: State): string {
   if (s.phase === "ready") {
     if (s.daily) return s.daily.leaves > 0 ? strings.lastTry : strings.dailyHelp;
     return s.level === 1 ? strings.help : "";
@@ -179,7 +191,7 @@ function detailsFor(s: State, save: Save): string {
   const { end, bumps } = s.walk;
   const reason = strings.end[end];
   if (s.daily) return (reason + strings.bumpTotal(bumps.length)).trim();
-  if (s.lives === 0) return `${reason}\n${strings.runOver(s.score, save.best)}`.trim();
+  if (s.lives === 0) return reason.trim();
   const clean = end === "candle" && bumps.length === 0;
   return clean ? "" : reason + strings.bumpsLeft(s.lives);
 }

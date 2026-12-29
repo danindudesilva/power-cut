@@ -33,7 +33,7 @@ export const strings = {
   neverLeft: "Never left the bed",
   showMe: "Show me",
   bumpCount: (n: number) => (n === 0 ? "" : `${count(n, "bump", "bumps")}!`),
-  /** The title after a clean walk. These take turns too. */
+  /** The title after a clean walk, or when the run is over. These take turns too. */
   titles: {
     clean: [
       "Success!",
@@ -63,7 +63,14 @@ export const strings = {
       "Worth the wait!",
       "No rush!",
     ],
-  } satisfies Record<CleanWalk, string[]>,
+    over: [
+      "Game over!",
+      "Lights out!",
+      "Out of lives!",
+      "That's the end!",
+      "No lives left!",
+    ],
+  } satisfies Record<CleanWalk | "over", string[]>,
   bumpsLeft: (n: number) => `You have only ${count(n, "bump", "bumps")} left.`,
   bumpTotal: (n: number) => (n === 0 ? "" : count(n, "bump", "bumps")),
   end: {
@@ -75,8 +82,8 @@ export const strings = {
   /** Only for sharing. */
   bumps: (n: number, ms: number) =>
     `${n === 0 ? "No bumps" : count(n, "bump", "bumps")} in ${(ms / 1000).toFixed(1)}s`,
-  runOver: (score: number, best: number) =>
-    `No lives left. Rooms finished: ${score}. Best: ${best}.`,
+  roomsFinished: "Rooms finished",
+  best: "Best",
   stats: {
     title: "Power Cut: my numbers",
     play: "Back to the game",
