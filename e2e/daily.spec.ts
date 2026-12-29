@@ -31,7 +31,11 @@ test("one attempt a day, kept after a reload, and a new room at midnight", async
   await shot(page, "daily-ready");
   await drag(page, room.solution);
   await expect(page.getByText("Streak 1")).toBeVisible();
-  await expect(page.getByText(/^Next room in 1[12]:\d\d:\d\d$/)).toBeVisible();
+  const popup = page.getByRole("dialog");
+  await expect(popup).toContainText("Success!");
+  await expect(popup.getByText(/^Next room in 1[12]:\d\d:\d\d$/)).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Endless" })).toBeVisible();
   await shot(page, "daily-result");
 
   await page.goto(at(5, "23:59:57"));
@@ -76,11 +80,13 @@ test("copies the result when there is no share sheet, and keeps the endless run"
   await page.getByRole("button", { name: "Daily #9" }).click();
   await drag(page, straight);
   await shot(page, "daily-bumpy");
+  await expect(page.locator("#details")).toHaveText(/^\d bumps?$/);
   await page.getByRole("button", { name: "Share" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   const lines = (await page.evaluate(() => (window as any).copied as string)).split("\n");
   expect(lines[0]).toBe("Power Cut #9");
   expect(lines[1].match(/💥/gu)).toHaveLength(bumps(straight, room.items).length);
+  expect(lines[2]).toMatch(/^\d bumps? in \d+\.\ds$/);
   expect(lines[3]).toBe(new URL("/", page.url()).href);
   await page.getByRole("button", { name: "Endless" }).click();
   await phase(page, "ready");

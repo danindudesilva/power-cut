@@ -33,12 +33,16 @@ export const strings = {
   neverLeft: "Never left the bed",
   showMe: "Show me",
   bumpCount: (n: number) => (n === 0 ? "" : `${count(n, "bump", "bumps")}!`),
+  success: "Success!",
+  bumpsLeft: (n: number) => `You have only ${count(n, "bump", "bumps")} left.`,
+  bumpTotal: (n: number) => (n === 0 ? "" : count(n, "bump", "bumps")),
   end: {
     candle: "",
     timeout: "You ran out of time. ",
     satDown: "You sat down in the dark. ",
     left: "You left twice, so that was your try. ",
   } satisfies Record<Walk["end"], string>,
+  /** Only for sharing. */
   bumps: (n: number, ms: number) =>
     `${n === 0 ? "No bumps" : count(n, "bump", "bumps")} in ${(ms / 1000).toFixed(1)}s`,
   runOver: (score: number, best: number) =>

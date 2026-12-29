@@ -1,3 +1,4 @@
+import { POPUP_GUARD_MS } from "../core/config";
 import { currentStreak, dailyDone } from "../core/daily";
 import { canShowSolution, type State } from "../core/game";
 import { pickLine } from "../core/line";
@@ -38,6 +39,8 @@ export function createPanel(actions: Actions) {
   const score = find("score");
   const bar = find("bar");
   const barFill = find("bar-fill");
+  const card = find("card");
+  const success = find("success");
   const headline = find("headline");
   const details = find("details");
   const countdown = find("countdown");
@@ -57,6 +60,8 @@ export function createPanel(actions: Actions) {
   mode.addEventListener("click", actions.mode);
   mute.addEventListener("click", actions.mute);
   let first = true;
+  /** When the result pop-up opened, or null while it is closed. */
+  let openedAt: number | null = null;
 
   return (s: State, now: number, info: Info) => {
     const { save, today } = info;
@@ -89,6 +94,24 @@ export function createPanel(actions: Actions) {
       setText(lives, strings.lives(revealing ? Math.max(0, s.walk.livesBefore - bumps) : s.lives));
       setText(score, strings.score(reached ? s.score - 1 : s.score));
     }
+
+    // The safe route is drawn in the room, so the card moves out of its way.
+    const popup = s.phase === "result" && !s.showSolution;
+    if (popup !== (openedAt !== null)) {
+      openedAt = popup ? now : null;
+      card.classList.toggle("popup", popup);
+      if (popup) {
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-labelledby", "headline");
+      } else {
+        card.removeAttribute("role");
+        card.removeAttribute("aria-labelledby");
+      }
+    }
+    card.classList.toggle("guarded", openedAt !== null && now < openedAt + POPUP_GUARD_MS);
+    const clean = s.phase === "result" && s.walk.end === "candle" && s.walk.bumps.length === 0;
+    setText(success, clean ? strings.success : "");
+    setHidden(success, !clean);
 
     const dailyOver = s.phase === "result" && s.daily !== null;
     const newDay = dailyOver && !dailyDone(save, today);
@@ -130,10 +153,12 @@ function detailsFor(s: State, save: Save): string {
     return s.level === 1 ? strings.help : "";
   }
   if (s.phase !== "result") return "";
-  const { end, bumps, ms } = s.walk;
-  if (end === "left") return strings.end.left;
-  const facts = strings.end[end] + strings.bumps(bumps.length, ms);
-  return !s.daily && s.lives === 0 ? `${facts}\n${strings.runOver(s.score, save.best)}` : facts;
+  const { end, bumps } = s.walk;
+  const reason = strings.end[end];
+  if (s.daily) return (reason + strings.bumpTotal(bumps.length)).trim();
+  if (s.lives === 0) return `${reason}\n${strings.runOver(s.score, save.best)}`.trim();
+  const clean = end === "candle" && bumps.length === 0;
+  return clean ? "" : reason + strings.bumpsLeft(s.lives);
 }
 
 function mainLabel(s: State, newDay: number | null): string | null {

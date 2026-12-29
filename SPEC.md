@@ -11,7 +11,7 @@ Do people replay without being asked, come back the next day, and send it to som
 | `dark` | Lights fade out over 150 ms. Only the bed edge and candle flame glow | Player touches the bed |
 | `walking` | Player drags. A faint glow follows the finger. No trail and no bump feedback | Reaches candle, runs out of time, or lifts for too long |
 | `reveal` | Lights return and the path replays, with each bump marked | Replay ends or player taps |
-| `result` | Score, one funny line, buttons | Player chooses |
+| `result` | A pop-up over the room: one funny line, the outcome, buttons | Player chooses |
 
 **No feedback while walking.** The reveal is the joke, so don't spoil it with a sound, buzz or flash.
 
@@ -58,7 +58,9 @@ This is the moment people will share. Give it the most polish.
 - Lights fade up over 200 ms. A small figure walks the recorded path in 1.5 to 2.5 seconds, whatever the original speed.
 - At each bump: a short pause, the item wobbles, a thud, a small shake and a mark. Bump numbers count up.
 - Then show one line chosen by outcome, such as "The dog did not appreciate that." Write at least 3 for each item kind, 3 for a clean walk and 3 for failing.
-- After a failed or bumpy walk, a "Show me" button draws `room.solution`.
+- The result is a pop-up over the dimmed room, holding the text and every button. It ignores taps for its first 400 ms, so a double tap that skips the reveal can't also press a button.
+- A clean walk shows "Success!" and the funny line. In endless, any other walk shows how it failed, if it did, and "You have only 2 bumps left."; when the run ends it shows the rooms finished and the best score instead. The daily room has no lives, so it shows the number of bumps. The time is only in the share text.
+- After a failed or bumpy walk, a "Show me" button draws `room.solution`. The text and the remaining buttons then move below the room, so they don't cover it.
 
 ## 6. Sharing
 Text, without revealing the layout:
