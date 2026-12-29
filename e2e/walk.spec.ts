@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SKIP_GUARD_MS } from "../src/core/config";
+import { POPUP_GUARD_MS, SKIP_GUARD_MS } from "../src/core/config";
 import { strings } from "../src/strings";
 import { bumps, generateRoom, type Point } from "../src/core/room";
 
@@ -29,6 +29,8 @@ async function walk(page: Page, points: Point[], seed = SEED) {
   for (const p of points.slice(1)) await page.mouse.move(...at(p), { steps: 4 });
   await page.mouse.up();
   await expect(app).toHaveAttribute("data-phase", "reveal");
+  // Only the bump count goes below the room now. An empty box there looks broken.
+  await expect(page.locator("#card")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 }
 
 async function walkToResult(page: Page, points: Point[], seed = SEED) {
@@ -45,6 +47,42 @@ async function coversRoom(page: Page) {
   const middle = room.y + room.height / 2;
   return card.y < middle && card.y + card.height > middle;
 }
+
+test("Lights on waits in the middle of the room, then gets out of the way", async ({ page }) => {
+  await page.goto(`/?seed=${SEED}`);
+  const lightsOn = page.getByRole("button", { name: "Lights on" });
+  await expect(lightsOn).toBeVisible();
+  await expect(page.getByText(strings.help)).toBeVisible();
+  expect(await coversRoom(page)).toBe(true);
+  await lightsOn.click();
+  await expect(page.locator("#app")).toHaveAttribute("data-phase", "viewing");
+  await expect(page.locator("#card")).toBeHidden();
+  expect(await coversRoom(page)).toBe(false);
+});
+
+test("a double tap on Next room doesn't also turn the lights on", async ({ page }) => {
+  await walkToResult(page, room.solution);
+  await page.waitForTimeout(POPUP_GUARD_MS);
+  const hit = await page.evaluate(() => {
+    document.querySelector<HTMLElement>("#button")!.click();
+    return new Promise<string>((done) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const box = document.querySelector("#button")!.getBoundingClientRect();
+          const el = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)!;
+          (el as HTMLElement).click?.();
+          done(el.id);
+        }),
+      ),
+    );
+  });
+  expect(hit).not.toBe("button");
+  await page.waitForTimeout(100);
+  await expect(page.locator("#app")).toHaveAttribute("data-phase", "ready");
+  await page.screenshot({ path: test.info().outputPath("5-ready-again.png") });
+  await page.getByRole("button", { name: "Lights on" }).click();
+  await expect(page.locator("#app")).toHaveAttribute("data-phase", "viewing");
+});
 
 test("dragging along the solution clears level 1", async ({ page }) => {
   await walkToResult(page, room.solution);

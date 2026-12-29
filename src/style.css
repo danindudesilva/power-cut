@@ -90,7 +90,7 @@ footer {
 :is([data-phase="viewing"], [data-phase="dark"], [data-phase="walking"]) #card {
   visibility: hidden;
 }
-/* The result, in the middle of the room. The header is 60px high and the footer 140px. */
+/* Before the lights go on, and the result: in the middle of the room. The header is 60px high and the footer 140px. */
 #card.popup {
   position: fixed;
   top: calc(50% - 40px);
@@ -105,6 +105,10 @@ footer {
     0 10px 30px var(--card-shadow),
     0 0 0 100vmax var(--shade);
   animation: appear var(--popup-fade) ease-out;
+}
+/* The room is already dark, so there is nothing to dim. */
+[data-phase="ready"] #card.popup {
+  box-shadow: 0 10px 30px var(--card-shadow);
 }
 #card.guarded {
   pointer-events: none;
@@ -131,8 +135,12 @@ footer {
   font-weight: 700;
   line-height: 1.25;
 }
+/* Just the bump count, without a box that would be empty until the first bump. */
+[data-phase="reveal"] #card {
+  background: none;
+}
 [data-phase="reveal"] #headline {
-  color: var(--bad);
+  color: var(--page-accent);
   font-size: 26px;
 }
 #success {
@@ -198,11 +206,15 @@ footer {
   margin-top: 6px;
   font-size: 16px;
 }
-.popup #details:empty {
+.popup :is(#headline, #details):empty {
   display: none;
 }
-[data-phase="ready"] #details {
-  font-size: 16px;
+[data-phase="ready"] .popup #details {
+  margin-top: 0;
+}
+/* From level 2 there is only the button. */
+[data-phase="ready"] #message:has(#details:empty) {
+  display: none;
 }
 #countdown {
   margin: -4px 0 0;

@@ -98,7 +98,7 @@ export function createPanel(actions: Actions) {
   mute.addEventListener("click", actions.mute);
   const wordsFor = createWords();
   let first = true;
-  /** When the result pop-up opened, or null while it is closed. */
+  /** When the pop-up opened or changed screens, or null while it is closed. */
   let openedAt: number | null = null;
 
   return (s: State, now: number, info: Info) => {
@@ -134,11 +134,12 @@ export function createPanel(actions: Actions) {
     }
 
     // The safe route is drawn in the room, so the card moves out of its way.
-    const popup = s.phase === "result" && !s.showSolution;
-    if (popup !== (openedAt !== null)) {
+    const isResult = s.phase === "result" && !s.showSolution;
+    const popup = isResult || s.phase === "ready";
+    if (popup !== (openedAt !== null) || (popup && phaseChanged)) {
       openedAt = popup ? now : null;
       card.classList.toggle("popup", popup);
-      if (popup) {
+      if (isResult) {
         card.setAttribute("role", "dialog");
         card.setAttribute("aria-labelledby", "headline");
       } else {
