@@ -48,7 +48,7 @@ async function coversRoom(page: Page) {
 
 test("dragging along the solution clears level 1", async ({ page }) => {
   await walkToResult(page, room.solution);
-  expect(strings.success).toContain(await page.locator("#success").textContent());
+  expect(Object.values(strings.titles).flat()).toContain(await page.locator("#success").textContent());
   await expect(page.locator("#message")).not.toContainText(/bump|\d/);
   expect(await coversRoom(page)).toBe(true);
   await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();

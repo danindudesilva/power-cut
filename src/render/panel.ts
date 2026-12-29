@@ -3,7 +3,7 @@ import { currentStreak, dailyDone } from "../core/daily";
 import { canShowSolution, type State, type Walk } from "../core/game";
 import { pickFresh, pickLine, type LineAbout } from "../core/line";
 import { replayAt } from "../core/replay";
-import { difficulty } from "../core/room";
+import { difficulty, type Point } from "../core/room";
 import type { Save } from "../core/save";
 import { strings } from "../strings";
 
@@ -31,7 +31,8 @@ export type Info = {
   shareNote: string | null;
 };
 
-type Words = { success: string; line: string };
+type Words = { title: string; line: string };
+const titles: Partial<Record<LineAbout, string[]>> = strings.titles;
 
 /**
  * Chooses the words for each walk once, so they stay the same while the result is open. Lines take
@@ -39,19 +40,22 @@ type Words = { success: string; line: string };
  * the walk.
  */
 function createWords() {
-  const used = new Map<LineAbout | "success", number[]>();
+  const used = new Map<string[], number[]>();
   const chosen = new WeakMap<Walk, Words>();
-  return (walk: Walk, daily: boolean): Words => {
+  return (walk: Walk, candle: Point, daily: boolean): Words => {
     const known = chosen.get(walk);
     if (known) return known;
-    const { about, pick } = pickLine(walk);
-    const choose = (from: LineAbout | "success", lines: string[]) => {
-      const next = pickFresh(daily ? [] : (used.get(from) ?? []), lines.length, pick);
-      if (!daily) used.set(from, next.used);
+    const { about, pick } = pickLine(walk, candle);
+    const choose = (lines: string[]) => {
+      const next = pickFresh(daily ? [] : (used.get(lines) ?? []), lines.length, pick);
+      if (!daily) used.set(lines, next.used);
       return lines[next.index];
     };
-    const line = choose(about, strings.lines[about]);
-    const words = { line, success: about === "clean" ? choose("success", strings.success) : "" };
+    const titlesFor = titles[about];
+    const words = {
+      title: titlesFor ? choose(titlesFor) : "",
+      line: choose(strings.lines[about]),
+    };
     chosen.set(walk, words);
     return words;
   };
@@ -136,9 +140,9 @@ export function createPanel(actions: Actions) {
       }
     }
     card.classList.toggle("guarded", openedAt !== null && now < openedAt + POPUP_GUARD_MS);
-    const words = s.phase === "result" ? wordsFor(s.walk, s.daily !== null) : null;
-    setText(success, words?.success ?? "");
-    setHidden(success, !words?.success);
+    const words = s.phase === "result" ? wordsFor(s.walk, s.room.candle, s.daily !== null) : null;
+    setText(success, words?.title ?? "");
+    setHidden(success, !words?.title);
 
     const dailyOver = s.phase === "result" && s.daily !== null;
     const newDay = dailyOver && !dailyDone(save, today);

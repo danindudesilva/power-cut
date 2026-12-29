@@ -58,3 +58,14 @@ export const RUN_LEVELS_KEPT = 100;
 export const SKIP_GUARD_MS = 700;
 /** The result pop-up ignores taps this soon after it opens, because it covers where players tap to skip. */
 export const POPUP_GUARD_MS = 400;
+
+/** These only choose which funny line fits the walk. Quicker than this is a dash. */
+export const FAST_WALK_MS = 2500;
+/** This long or longer is a slow, careful walk. The limit is `walkMs` in difficulty(). */
+export const SLOW_WALK_MS = 6500;
+/** This many bumps gets a line about the mess instead of one item. */
+export const MANY_BUMPS = 3;
+/** A failed walk that ends this close to the candle nearly made it. */
+export const ALMOST_DISTANCE = 30;
+/** A walk that ends this close to where it began barely left the bed. */
+export const BARELY_DISTANCE = 25;
