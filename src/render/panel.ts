@@ -1,8 +1,9 @@
+import { POPUP_GUARD_MS } from "../core/config";
 import { currentStreak, dailyDone } from "../core/daily";
-import { canShowSolution, type State } from "../core/game";
-import { pickLine } from "../core/line";
+import { canShowSolution, type State, type Walk } from "../core/game";
+import { pickFresh, pickLine, type LineAbout } from "../core/line";
 import { replayAt } from "../core/replay";
-import { difficulty } from "../core/room";
+import { difficulty, type Point } from "../core/room";
 import type { Save } from "../core/save";
 import { strings } from "../strings";
 
@@ -30,6 +31,36 @@ export type Info = {
   shareNote: string | null;
 };
 
+type Words = { title: string; line: string };
+const titles: Partial<Record<LineAbout | "over", string[]>> = strings.titles;
+
+/**
+ * Chooses the words for each walk once, so they stay the same while the result is open. Lines take
+ * turns within a visit. The daily result opens again after a reload, so its words depend only on
+ * the walk.
+ */
+function createWords() {
+  const used = new Map<string[], number[]>();
+  const chosen = new WeakMap<Walk, Words>();
+  return (walk: Walk, candle: Point, daily: boolean, over: boolean): Words => {
+    const known = chosen.get(walk);
+    if (known) return known;
+    const { about, pick } = pickLine(walk, candle);
+    const choose = (lines: string[]) => {
+      const next = pickFresh(daily ? [] : (used.get(lines) ?? []), lines.length, pick);
+      if (!daily) used.set(lines, next.used);
+      return lines[next.index];
+    };
+    const titlesFor = titles[over ? "over" : about];
+    const words = {
+      title: titlesFor ? choose(titlesFor) : "",
+      line: choose(strings.lines[about]),
+    };
+    chosen.set(walk, words);
+    return words;
+  };
+}
+
 /** Fills in the text and buttons around the canvas. */
 export function createPanel(actions: Actions) {
   const app = find("app");
@@ -38,7 +69,14 @@ export function createPanel(actions: Actions) {
   const score = find("score");
   const bar = find("bar");
   const barFill = find("bar-fill");
+  const card = find("card");
+  const success = find("success");
   const headline = find("headline");
+  const runStats = find("run-stats");
+  const roomsValue = find("rooms-value");
+  const bestValue = find("best-value");
+  setText(find("rooms-label"), strings.roomsFinished);
+  setText(find("best-label"), strings.best);
   const details = find("details");
   const countdown = find("countdown");
   const note = find("note");
@@ -56,7 +94,10 @@ export function createPanel(actions: Actions) {
   share.addEventListener("click", actions.share);
   mode.addEventListener("click", actions.mode);
   mute.addEventListener("click", actions.mute);
+  const wordsFor = createWords();
   let first = true;
+  /** When the result pop-up opened, or null while it is closed. */
+  let openedAt: number | null = null;
 
   return (s: State, now: number, info: Info) => {
     const { save, today } = info;
@@ -90,10 +131,35 @@ export function createPanel(actions: Actions) {
       setText(score, strings.score(reached ? s.score - 1 : s.score));
     }
 
+    // The safe route is drawn in the room, so the card moves out of its way.
+    const popup = s.phase === "result" && !s.showSolution;
+    if (popup !== (openedAt !== null)) {
+      openedAt = popup ? now : null;
+      card.classList.toggle("popup", popup);
+      if (popup) {
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-labelledby", "headline");
+      } else {
+        card.removeAttribute("role");
+        card.removeAttribute("aria-labelledby");
+      }
+    }
+    card.classList.toggle("guarded", openedAt !== null && now < openedAt + POPUP_GUARD_MS);
+    const over = s.phase === "result" && !s.daily && s.lives === 0;
+    card.classList.toggle("over", over);
+    setHidden(runStats, !over);
+    if (over) {
+      setText(roomsValue, String(s.score));
+      setText(bestValue, String(save.best));
+    }
+    const words = s.phase === "result" ? wordsFor(s.walk, s.room.candle, s.daily !== null, over) : null;
+    setText(success, words?.title ?? "");
+    setHidden(success, !words?.title);
+
     const dailyOver = s.phase === "result" && s.daily !== null;
     const newDay = dailyOver && !dailyDone(save, today);
-    setText(headline, headlineFor(s, bumps));
-    setText(details, detailsFor(s, save));
+    setText(headline, words?.line ?? strings.bumpCount(bumps));
+    setText(details, detailsFor(s));
     setHidden(countdown, !dailyOver);
     if (dailyOver)
       setText(
@@ -116,24 +182,18 @@ export function createPanel(actions: Actions) {
   };
 }
 
-function headlineFor(s: State, bumps: number): string {
-  if (s.phase === "reveal") return strings.bumpCount(bumps);
-  if (s.phase !== "result") return "";
-  const { about, pick } = pickLine(s.walk);
-  const lines = strings.lines[about];
-  return lines[pick % lines.length];
-}
-
-function detailsFor(s: State, save: Save): string {
+function detailsFor(s: State): string {
   if (s.phase === "ready") {
     if (s.daily) return s.daily.leaves > 0 ? strings.lastTry : strings.dailyHelp;
     return s.level === 1 ? strings.help : "";
   }
   if (s.phase !== "result") return "";
-  const { end, bumps, ms } = s.walk;
-  if (end === "left") return strings.end.left;
-  const facts = strings.end[end] + strings.bumps(bumps.length, ms);
-  return !s.daily && s.lives === 0 ? `${facts}\n${strings.runOver(s.score, save.best)}` : facts;
+  const { end, bumps } = s.walk;
+  const reason = strings.end[end];
+  if (s.daily) return (reason + strings.bumpTotal(bumps.length)).trim();
+  if (s.lives === 0) return reason.trim();
+  const clean = end === "candle" && bumps.length === 0;
+  return clean ? "" : reason + strings.bumpsLeft(s.lives);
 }
 
 function mainLabel(s: State, newDay: number | null): string | null {
