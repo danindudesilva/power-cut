@@ -1,5 +1,6 @@
 // Problems found in review that only show up in a real page.
 import { expect, test, type Page } from "@playwright/test";
+import { COLORS } from "../src/render/theme";
 import { DAILY_LEVEL, generateRoom } from "../src/core/room";
 
 const phase = (page: Page, name: string) =>
@@ -34,8 +35,9 @@ test("the room is wiped from the screen the moment the app is hidden", async ({ 
   await page.waitForTimeout(400);
   const [item] = generateRoom("daily-5", DAILY_LEVEL).items;
   const { before, after } = await hideAndLook(page, item.col + item.w / 2, item.row + item.h / 2);
-  expect(before).toBeGreaterThan(100);
-  expect(after).toBeLessThan(60);
+  const night = [1, 3, 5].reduce((sum, i) => sum + parseInt(COLORS.night.slice(i, i + 2), 16), 0);
+  expect(before).toBeGreaterThan(night + 100);
+  expect(after).toBe(night);
 });
 
 test("works on phones without roundRect and when pointer capture is refused", async ({ page }) => {

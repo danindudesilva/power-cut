@@ -2,6 +2,7 @@ import { shareFacts, type ShareCard } from "../core/share";
 import { strings } from "../strings";
 import { drawBed, drawBurst, drawCandle, glow } from "./canvas";
 import { line, type Ctx } from "./shapes";
+import { COLORS, FONT } from "./theme";
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -22,7 +23,7 @@ const pathAt = (t: number) => ({
 
 export function drawShareImage(ctx: Ctx, card: ShareCard) {
   ctx.setTransform(UNIT, 0, 0, UNIT, 0, 0);
-  ctx.fillStyle = "#060914";
+  ctx.fillStyle = COLORS.night;
   ctx.fillRect(0, 0, 100, 125);
 
   const reached = card.end === "candle";
@@ -32,9 +33,9 @@ export function drawShareImage(ctx: Ctx, card: ShareCard) {
   if (end > 0) {
     const xy = points.flatMap((p) => [p.x, p.y]);
     for (const [width, colour] of [
-      [6, "rgba(255, 210, 122, 0.12)"],
-      [3.4, "rgba(255, 210, 122, 0.25)"],
-      [1.3, "#fff3d6"],
+      [6, `${COLORS.glow}1f`],
+      [3.4, `${COLORS.glow}40`],
+      [1.3, COLORS.flameCore],
     ] as const)
       line(ctx, width, colour, ...xy);
   }
@@ -57,11 +58,11 @@ export function drawShareImage(ctx: Ctx, card: ShareCard) {
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffd27a";
-  ctx.font = "bold 9px system-ui, sans-serif";
+  ctx.fillStyle = COLORS.flame;
+  ctx.font = `bold 9px ${FONT}`;
   ctx.fillText(strings.shareTitle(card.day), 50, 13);
-  ctx.fillStyle = "#dfe5f7";
-  ctx.font = "5.4px system-ui, sans-serif";
+  ctx.fillStyle = COLORS.cream;
+  ctx.font = `5.4px ${FONT}`;
   ctx.fillText(shareFacts(card), 50, 118);
 }
 

@@ -5,12 +5,11 @@ import { drawBed, drawBurst, drawCandle, glow } from "../src/render/canvas";
 import { drawFigure } from "../src/render/figure";
 import { drawItem } from "../src/render/furniture";
 import { line, type Ctx } from "../src/render/shapes";
+import { COLORS, FONT, LINE } from "../src/render/theme";
 import { strings } from "../src/strings";
 
-const DARK = "#060914";
-
 export function drawIcon(ctx: Ctx, size: number) {
-  ctx.fillStyle = DARK;
+  ctx.fillStyle = COLORS.night;
   ctx.fillRect(0, 0, size, size);
   // The candle is about 9 units tall, and its middle is a little above its own zero point.
   ctx.scale(size / 14, size / 14);
@@ -20,7 +19,7 @@ export function drawIcon(ctx: Ctx, size: number) {
 
 /** 1200 x 630. A made-up scene, not a real room. */
 export function drawPreview(ctx: Ctx) {
-  ctx.fillStyle = DARK;
+  ctx.fillStyle = COLORS.night;
   ctx.fillRect(0, 0, 1200, 630);
   ctx.scale(10, 10);
   const item = (kind: Kind, col: number, row: number, w: number, h: number): Item => ({
@@ -31,6 +30,16 @@ export function drawPreview(ctx: Ctx) {
     w,
     h,
   });
+  const path = [
+    { x: 14, y: 46 },
+    { x: 30, y: 53 },
+    { x: 50, y: 50 },
+    { x: 70, y: 45 },
+  ];
+  ctx.setLineDash([0.1, LINE.trailGap]);
+  line(ctx, LINE.trail, COLORS.cream, ...path.flatMap((p) => [p.x, p.y]));
+  ctx.setLineDash([]);
+
   // Room shapes are drawn upright, so the scene is laid out from left to right.
   ctx.save();
   ctx.translate(3, 36);
@@ -42,14 +51,6 @@ export function drawPreview(ctx: Ctx) {
   drawItem(ctx, item("chair", 8, 3, 1, 1), false, 0, 0);
   ctx.restore();
 
-  const path = [
-    { x: 14, y: 46 },
-    { x: 30, y: 53 },
-    { x: 50, y: 50 },
-    { x: 70, y: 45 },
-  ];
-  line(ctx, 3, "rgba(255, 210, 122, 0.2)", ...path.flatMap((p) => [p.x, p.y]));
-  line(ctx, 1.1, "#fff3d6", ...path.flatMap((p) => [p.x, p.y]));
   drawBurst(ctx, 44, 40, 1, 1.1);
   const replay = buildReplay(path, []);
   drawFigure(ctx, replayAt(replay, replay.arriveMs - 60), false, null);
@@ -63,10 +64,10 @@ export function drawPreview(ctx: Ctx) {
 
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ffd27a";
-  ctx.font = "bold 11px system-ui, sans-serif";
+  ctx.fillStyle = COLORS.flame;
+  ctx.font = `bold 11px ${FONT}`;
   ctx.fillText(strings.title, 5, 15);
-  ctx.fillStyle = "#dfe5f7";
-  ctx.font = "4.2px system-ui, sans-serif";
+  ctx.fillStyle = COLORS.cream;
+  ctx.font = `4.2px ${FONT}`;
   ctx.fillText(strings.tagline, 5.4, 23);
 }
