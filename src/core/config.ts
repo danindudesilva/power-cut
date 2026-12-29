@@ -56,7 +56,10 @@ export const SESSION_GAP_MS = 30 * 60 * 1000;
 export const RUN_LEVELS_KEPT = 100;
 /** A tap this soon after the walk ends was meant for the walk, so it doesn't skip the reveal. */
 export const SKIP_GUARD_MS = 700;
-/** The result pop-up ignores taps this soon after it opens, because it covers where players tap to skip. */
+/**
+ * The pop-up ignores taps this soon after it opens or changes screens. It covers where players tap to
+ * skip, and "Lights on" sits where "Next room" was.
+ */
 export const POPUP_GUARD_MS = 400;
 export const POPUP_FADE_MS = 200;
 

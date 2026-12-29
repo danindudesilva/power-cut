@@ -6,7 +6,7 @@ Do people replay without being asked, come back the next day, and send it to som
 ## 2. Core loop
 | State | What happens | Leaves when |
 |---|---|---|
-| `ready` | Room is fully dark. Button: "Lights on" | Player taps |
+| `ready` | Room is fully dark. A pop-up over the room holds the "Lights on" button and any help | Player taps |
 | `viewing` | Room is lit. A bar shows time left. Touches are ignored | `viewMs` runs out |
 | `dark` | Lights fade out over 150 ms. Only the bed edge and candle flame glow | Player touches the bed |
 | `walking` | Player drags. A faint glow follows the finger. No trail and no bump feedback | Reaches candle, runs out of time, or lifts for too long |
@@ -58,7 +58,7 @@ This is the moment people will share. Give it the most polish.
 - Lights fade up over 200 ms. A small figure walks the recorded path in 1.5 to 2.5 seconds, whatever the original speed.
 - At each bump: a short pause, the item wobbles, a thud, a small shake and a mark. Bump numbers count up.
 - Then show one line chosen by outcome, such as "The dog did not appreciate that." Write at least 8 for each item kind, 8 for a clean walk and 8 for each way of failing (3 for leaving the daily room). The line fits the walk: quick, ordinary or slow for a clean one; the item, the hurry or the mess for a bumpy one; and nearly there, barely left the bed or neither for a failed one. The limits are in `config.ts`. In endless, lines take turns: none comes back until all of its kind have been shown.
-- The result is a pop-up over the dimmed room, holding the text and every button. It ignores taps for its first 400 ms, so a double tap that skips the reveal can't also press a button.
+- The result is a pop-up over the dimmed room, holding the text and every button. It ignores taps for its first 400 ms, so a double tap that skips the reveal can't also press a button. The `ready` pop-up sits in the same place and does the same, so a double tap on "Next room" can't also turn the lights on.
 - A clean walk shows a short title such as "Success!", which fits the speed and takes turns the same way, and the funny line. In endless, any other walk shows how it failed, if it did, and "You have only 2 bumps left."; when the run ends it shows a title such as "Game over!" instead, with the rooms finished and the best score on their own lines. If the run beat the old best, "Best" becomes "New best!"; an equal score doesn't count. The daily room has no lives, so it shows the number of bumps. The time is only in the share text.
 - After a failed or bumpy walk, a "Show me" button draws `room.solution`. The text and the remaining buttons then move below the room, so they don't cover it.
 
