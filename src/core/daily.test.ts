@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, dailyDone, openDaily, record } from "./daily";
-import { newRun, update, type GameEvent, type State } from "./game";
+import { beatBest, currentStreak, dailyDone, openDaily, record } from "./daily";
+import { dailyReady, newRun, update, type GameEvent, type State } from "./game";
 import { DAILY_LEVEL, difficulty, generateRoom } from "./room";
 import { emptySave, parseSave, type Save } from "./save";
 
@@ -182,5 +182,36 @@ describe("best score", () => {
     expect(play({ ...emptySave(), best: 9 }).save.best).toBe(9);
     expect(s.save.streak.count).toBe(0);
     expect(s.save.daily).toBeNull();
+  });
+});
+
+describe("beating the best score", () => {
+  /** Finishes rooms one by one, as a run does, and says whether the best was beaten by the end. */
+  const finish = (rooms: number, best: number, beaten = false) => {
+    let save = { ...emptySave(), best };
+    for (let score = 0; score <= rooms; score++) {
+      const next = { ...save, best: Math.max(save.best, score) };
+      beaten = beatBest(beaten, save, next, { ...newRun("b"), score });
+      save = next;
+    }
+    return beaten;
+  };
+
+  it("counts only a higher score, not an equal one", () => {
+    expect(finish(4, 5)).toBe(false);
+    expect(finish(5, 5)).toBe(false);
+    expect(finish(6, 5)).toBe(true);
+    expect(finish(8, 5)).toBe(true);
+  });
+
+  it("counts a first score, but not a run without a finished room", () => {
+    expect(finish(1, 0)).toBe(true);
+    expect(finish(0, 0)).toBe(false);
+  });
+
+  it("is forgotten when the next run starts, and kept during the daily room", () => {
+    expect(finish(3, 6, true)).toBe(false);
+    const save = emptySave();
+    expect(beatBest(true, save, save, dailyReady(5, 0))).toBe(true);
   });
 });

@@ -80,17 +80,33 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
   await expect(page.locator("#button")).toBeVisible();
 });
 
-test("the end of a run shows a title and the numbers on their own lines", async ({ page }) => {
+/** A room where walking straight at the candle uses up all three lives. */
+function deadlyRoom() {
   const seeds = Array.from({ length: 200 }, (_, i) => `over-${i}`);
   const seed = seeds.find((s) => {
     const r = generateRoom(s, 1);
     return bumps([r.start, r.candle], r.items).length >= 3;
   })!;
   const { start, candle } = generateRoom(seed, 1);
-  await walkToResult(page, [start, candle], seed);
+  return { seed, straight: [start, candle] };
+}
+
+test("the end of a run without a new best shows the old one", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("power-cut", JSON.stringify({ version: 1, best: 9 })),
+  );
+  const { seed, straight } = deadlyRoom();
+  await walkToResult(page, straight, seed);
+  await expect(page.locator("#run-stats dt")).toHaveText(["Rooms finished", "Best"]);
+  await expect(page.locator("#run-stats dd")).toHaveText(["1", "9"]);
+});
+
+test("the end of a run shows a title and the numbers on their own lines", async ({ page }) => {
+  const { seed, straight } = deadlyRoom();
+  await walkToResult(page, straight, seed);
   const popup = page.getByRole("dialog");
   expect(strings.titles.over).toContain(await popup.locator("#success").textContent());
-  await expect(popup.locator("#run-stats dt")).toHaveText(["Rooms finished", "Best"]);
+  await expect(popup.locator("#run-stats dt")).toHaveText(["Rooms finished", "New best!"]);
   await expect(popup.locator("#run-stats dd")).toHaveText(["1", "1"]);
   const [rooms, best] = await popup.locator("#run-stats dt").all();
   expect((await best.boundingBox())!.y).toBeGreaterThan((await rooms.boundingBox())!.y);

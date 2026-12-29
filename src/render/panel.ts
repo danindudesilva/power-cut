@@ -25,6 +25,8 @@ function setLabel(button: HTMLButtonElement, label: string | null) {
 type Actions = Record<"main" | "showMe" | "share" | "mode" | "mute", () => void>;
 export type Info = {
   save: Save;
+  /** This endless run has beaten the best score. */
+  newBest: boolean;
   today: number;
   msToMidnight: number;
   /** Shown on the share button for a moment, such as "Copied". */
@@ -76,7 +78,7 @@ export function createPanel(actions: Actions) {
   const roomsValue = find("rooms-value");
   const bestValue = find("best-value");
   setText(find("rooms-label"), strings.roomsFinished);
-  setText(find("best-label"), strings.best);
+  const bestLabel = find("best-label");
   const details = find("details");
   const countdown = find("countdown");
   const note = find("note");
@@ -151,6 +153,10 @@ export function createPanel(actions: Actions) {
     if (over) {
       setText(roomsValue, String(s.score));
       setText(bestValue, String(save.best));
+      // Another tab may have done even better since.
+      const isNew = info.newBest && s.score >= save.best;
+      setText(bestLabel, isNew ? strings.newBest : strings.best);
+      bestLabel.classList.toggle("new", isNew);
     }
     const words = s.phase === "result" ? wordsFor(s.walk, s.room.candle, s.daily !== null, over) : null;
     setText(success, words?.title ?? "");

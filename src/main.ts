@@ -1,6 +1,6 @@
 import { MAX_PIXEL_RATIO, SHARE_NOTE_MS } from "./core/config";
 import { cues } from "./core/cues";
-import { dailyPending, openDaily, record } from "./core/daily";
+import { beatBest, dailyPending, openDaily, record } from "./core/daily";
 import { newRun, update, type GameEvent, type State } from "./core/game";
 import type { Point } from "./core/room";
 import { shareCard, shareText } from "./core/share";
@@ -33,6 +33,8 @@ function play() {
   /** The endless run, while the player is in the daily room. */
   let parked: State | null = null;
 
+  let newBest = false;
+
   function keep(next: typeof save) {
     if (next === save) return;
     save = next;
@@ -43,6 +45,7 @@ function play() {
     state = update(before, event, t);
     if (state === before) return;
     const next = record(save, before, state);
+    newBest = beatBest(newBest, save, next, state);
     const stats = countWalk(next.stats, before, state, today(), clockMs());
     keep(stats === next.stats ? next : { ...next, stats });
   }
@@ -186,6 +189,7 @@ function play() {
     const date = wallClock();
     showPanel(state, t, {
       save,
+      newBest,
       today: dayNumber(date),
       msToMidnight: msToMidnight(date),
       shareNote: shareNote?.text ?? null,
