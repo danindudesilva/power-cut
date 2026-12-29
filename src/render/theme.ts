@@ -79,11 +79,19 @@ export const LINE = {
   solutionEdge: 3,
   mark: 0.5,
   spot: 0.8,
+  spotEdge: 1.6,
   bedEdge: 1,
   bedHalo: 3.2,
 };
 /** The numbered star, and the ring where the bump happened. */
-export const MARK = { size: 6.2, inner: 0.6, text: 5.2, spot: 1.3 };
+export const MARK = {
+  size: 6.2,
+  inner: 0.6,
+  text: 5.2,
+  spot: 1.3,
+  /** How far a star sits from its bump: the usual distance, then two for crowded places. */
+  offsets: [10.5, 14, 17],
+};
 /** The lower right of every shape is a little darker, because the light comes from the top left. */
 export const SHADE = { alpha: 0.16, x: -0.75, y: -0.95 };
 /** Thin details inside a shape, such as the spines of books. */

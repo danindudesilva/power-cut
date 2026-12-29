@@ -5,7 +5,7 @@ import { drawBed, drawBurst, drawCandle, glow } from "../src/render/canvas";
 import { drawFigure } from "../src/render/figure";
 import { drawItem } from "../src/render/furniture";
 import { line, type Ctx } from "../src/render/shapes";
-import { COLORS, FONT } from "../src/render/theme";
+import { COLORS, FONT, LINE } from "../src/render/theme";
 import { strings } from "../src/strings";
 
 export function drawIcon(ctx: Ctx, size: number) {
@@ -30,6 +30,16 @@ export function drawPreview(ctx: Ctx) {
     w,
     h,
   });
+  const path = [
+    { x: 14, y: 46 },
+    { x: 30, y: 53 },
+    { x: 50, y: 50 },
+    { x: 70, y: 45 },
+  ];
+  ctx.setLineDash([0.1, LINE.trailGap]);
+  line(ctx, LINE.trail, COLORS.cream, ...path.flatMap((p) => [p.x, p.y]));
+  ctx.setLineDash([]);
+
   // Room shapes are drawn upright, so the scene is laid out from left to right.
   ctx.save();
   ctx.translate(3, 36);
@@ -41,14 +51,6 @@ export function drawPreview(ctx: Ctx) {
   drawItem(ctx, item("chair", 8, 3, 1, 1), false, 0, 0);
   ctx.restore();
 
-  const path = [
-    { x: 14, y: 46 },
-    { x: 30, y: 53 },
-    { x: 50, y: 50 },
-    { x: 70, y: 45 },
-  ];
-  line(ctx, 3, `${COLORS.glow}33`, ...path.flatMap((p) => [p.x, p.y]));
-  line(ctx, 1.1, COLORS.flameCore, ...path.flatMap((p) => [p.x, p.y]));
   drawBurst(ctx, 44, 40, 1, 1.1);
   const replay = buildReplay(path, []);
   drawFigure(ctx, replayAt(replay, replay.arriveMs - 60), false, null);

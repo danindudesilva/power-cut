@@ -5,11 +5,12 @@ import {
   FADE_OUT_MS,
 } from "../core/config";
 import type { State, Walk } from "../core/game";
-import { replayAt, type Frame, type Replay, type ReplayBump } from "../core/replay";
+import { replayAt, type Frame, type Replay } from "../core/replay";
 import { CELL, COLS, ROWS, type Point, type Room } from "../core/room";
 import { fadeAt, popAt, shakeAt, wobbleAt } from "./effects";
 import { drawFigure } from "./figure";
 import { drawItem, itemReach } from "./furniture";
+import { placeMarks } from "./marks";
 import type { Pen } from "./pen";
 import { line, oval, ring, roundRect, type Ctx } from "./shapes";
 import { stamp } from "./sprite";
@@ -21,8 +22,6 @@ export const WORLD = { w: COLS * CELL, h: ROWS * CELL };
 const CANDLE_DROP = 2.4;
 /** From the middle of the figure to its hand. */
 const HAND = 5.6;
-/** Marks sit beside the path so they don't cover what was hit. */
-const MARK_OFFSET = 10.5;
 
 /** How lit the room is, from 0 (dark) to 1. */
 function light(s: State, now: number): number {
@@ -104,7 +103,11 @@ export function draw(ctx: Ctx, s: State, now: number, reduced: boolean) {
     ctx.globalAlpha = lit;
     drawTrail(ctx, walk, frame);
     for (const b of walk.replay.bumps)
-      if (ms >= b.atMs) ring(ctx, b.at.x, b.at.y, MARK.spot, LINE.spot, COLORS.bad);
+      if (ms >= b.atMs) {
+        // The cream edge keeps it visible on brown furniture.
+        ring(ctx, b.at.x, b.at.y, MARK.spot, LINE.spotEdge, COLORS.cream);
+        ring(ctx, b.at.x, b.at.y, MARK.spot, LINE.spot, COLORS.bad);
+      }
     const hurt = lastBump !== null && !frame.moving && ms < lastBump.atMs + lastBump.pauseMs;
     drawFigure(ctx, frame, hurt, ms >= walk.replay.arriveMs ? walk.end : null);
     ctx.globalAlpha = 1;
@@ -113,7 +116,10 @@ export function draw(ctx: Ctx, s: State, now: number, reduced: boolean) {
   const holder = sinceArrival >= 0 && frame ? frame.at : null;
   const candle = holder ? inHand(holder) : s.room.candle;
   drawCandle(ctx, candle, reduced ? 0 : arrival);
-  walk?.replay.bumps.forEach((b, i) => drawMark(ctx, b, i + 1, ms - b.atMs, reduced));
+  if (walk) {
+    const spots = marksFor(walk, s.room);
+    walk.replay.bumps.forEach((b, i) => drawMark(ctx, spots[i], i + 1, ms - b.atMs, reduced));
+  }
   ctx.restore();
 }
 
@@ -125,6 +131,16 @@ function drawRoom(ctx: Ctx, room: Room, replay: Replay | null, ms: number, reduc
     const t = Number.isNaN(since) ? -1 : since;
     drawItem(ctx, item, t >= 0, wobbleAt(t, itemReach(item), reduced), fadeAt(t, reduced));
   }
+}
+
+/** Worked out once for each walk, because the reveal draws many frames. */
+const marks = new WeakMap<Walk, Point[]>();
+function marksFor(walk: Walk, room: Room): Point[] {
+  const known = marks.get(walk);
+  if (known) return known;
+  const spots = placeMarks(walk.replay.bumps, room.items, room.candle);
+  marks.set(walk, spots);
+  return spots;
 }
 
 /** Where a held candle goes: the right hand, or the left one beside the right wall. */
@@ -235,10 +251,9 @@ function drawSolution(ctx: Ctx, solution: Point[]) {
 }
 
 /** A numbered comic-book burst beside the place it happened. */
-function drawMark(ctx: Ctx, b: ReplayBump, n: number, ms: number, reduced: boolean) {
+function drawMark(ctx: Ctx, at: Point, n: number, ms: number, reduced: boolean) {
   const { scale, alpha } = popAt(ms, reduced);
   if (scale <= 0 || alpha <= 0) return;
-  const at = markPosition(b);
   ctx.globalAlpha = alpha;
   drawBurst(ctx, at.x, at.y, n, scale);
   ctx.globalAlpha = 1;
@@ -267,18 +282,4 @@ export function drawBurst(ctx: Ctx, x: number, y: number, n: number, scale: numb
   ctx.textBaseline = "middle";
   ctx.fillText(String(n), 0, 0.4);
   ctx.restore();
-}
-
-/** To the left or right of the path, whichever is further from the middle of the item. */
-function markPosition({ at, item, heading }: ReplayBump): Point {
-  const middle = { x: (item.col + item.w / 2) * CELL, y: (item.row + item.h / 2) * CELL };
-  const sides = [1, -1].map((side) => {
-    const a = heading + (side * Math.PI) / 2;
-    return {
-      x: Math.min(Math.max(at.x + Math.cos(a) * MARK_OFFSET, 7), WORLD.w - 7),
-      y: Math.min(Math.max(at.y + Math.sin(a) * MARK_OFFSET, 7), WORLD.h - 7),
-    };
-  });
-  const far = (p: Point) => Math.hypot(p.x - middle.x, p.y - middle.y);
-  return far(sides[0]) >= far(sides[1]) ? sides[0] : sides[1];
 }
