@@ -77,8 +77,12 @@ Power Cut #12
 - Cancelling the share sheet is not an error.
 
 ## 7. Look and sound
-- Night-time home: deep blue-black, warm candle yellow, flat simple shapes seen from above. Furniture must be recognisable at arm's length on a 360 px wide phone.
+- "Warm Oat": an old cartoon in quiet colours. Pale washed floorboards, faded furniture seen from above, cream cards and a deep violet night. Strong colour is only for things that matter, such as the candle and the bump stars. Furniture must be recognisable at arm's length on a 360 px wide phone.
+- Every shape has a thin outline (0.42 units) in a darker shade of its own colour, a slightly darker lower right, and a shadow to the lower right. Light comes from the top left.
+- The furniture is asleep. An item that gets bumped opens its eyes and is cross. Table, sofa and cupboard have faces, the chair and the dog only eyes, and the rest nothing.
+- The walked path is a dotted dark line. The safe route is a solid green one.
 - Items differ by shape as well as colour. The dog should look asleep.
+- Every colour, line weight and corner size is in `src/render/theme.ts`.
 - Sounds, all from WebAudio: switch click, fan winding down, thud, candle chime. Mute button, remembered.
 - `prefers-reduced-motion`: no shake, and a simple fade instead of the wobble.
 - Controls are at least 48 px. Everything outside the walk works by keyboard and screen reader.

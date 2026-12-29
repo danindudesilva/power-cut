@@ -5,12 +5,11 @@ import { drawBed, drawBurst, drawCandle, glow } from "../src/render/canvas";
 import { drawFigure } from "../src/render/figure";
 import { drawItem } from "../src/render/furniture";
 import { line, type Ctx } from "../src/render/shapes";
+import { COLORS, FONT } from "../src/render/theme";
 import { strings } from "../src/strings";
 
-const DARK = "#060914";
-
 export function drawIcon(ctx: Ctx, size: number) {
-  ctx.fillStyle = DARK;
+  ctx.fillStyle = COLORS.night;
   ctx.fillRect(0, 0, size, size);
   // The candle is about 9 units tall, and its middle is a little above its own zero point.
   ctx.scale(size / 14, size / 14);
@@ -20,7 +19,7 @@ export function drawIcon(ctx: Ctx, size: number) {
 
 /** 1200 x 630. A made-up scene, not a real room. */
 export function drawPreview(ctx: Ctx) {
-  ctx.fillStyle = DARK;
+  ctx.fillStyle = COLORS.night;
   ctx.fillRect(0, 0, 1200, 630);
   ctx.scale(10, 10);
   const item = (kind: Kind, col: number, row: number, w: number, h: number): Item => ({
@@ -48,8 +47,8 @@ export function drawPreview(ctx: Ctx) {
     { x: 50, y: 50 },
     { x: 70, y: 45 },
   ];
-  line(ctx, 3, "rgba(255, 210, 122, 0.2)", ...path.flatMap((p) => [p.x, p.y]));
-  line(ctx, 1.1, "#fff3d6", ...path.flatMap((p) => [p.x, p.y]));
+  line(ctx, 3, `${COLORS.glow}33`, ...path.flatMap((p) => [p.x, p.y]));
+  line(ctx, 1.1, COLORS.flameCore, ...path.flatMap((p) => [p.x, p.y]));
   drawBurst(ctx, 44, 40, 1, 1.1);
   const replay = buildReplay(path, []);
   drawFigure(ctx, replayAt(replay, replay.arriveMs - 60), false, null);
@@ -63,10 +62,10 @@ export function drawPreview(ctx: Ctx) {
 
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ffd27a";
-  ctx.font = "bold 11px system-ui, sans-serif";
+  ctx.fillStyle = COLORS.flame;
+  ctx.font = `bold 11px ${FONT}`;
   ctx.fillText(strings.title, 5, 15);
-  ctx.fillStyle = "#dfe5f7";
-  ctx.font = "4.2px system-ui, sans-serif";
+  ctx.fillStyle = COLORS.cream;
+  ctx.font = `4.2px ${FONT}`;
   ctx.fillText(strings.tagline, 5.4, 23);
 }

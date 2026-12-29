@@ -1,49 +1,41 @@
 import type { Walk } from "../core/game";
 import type { Frame } from "../core/replay";
-import { line, oval, type Ctx } from "./shapes";
+import { createPen } from "./pen";
+import { oval, type Ctx } from "./shapes";
+import { COLORS, SHADOW } from "./theme";
 
 /** Distance covered by one step. */
 const STRIDE = 7;
 const SIZE = 1.35;
 
-/** A sleepy person in pyjamas and a nightcap, seen from above. */
+/** A sleepy person in pyjamas and a nightcap. Always faces the player, like the furniture. */
 export function drawFigure(ctx: Ctx, f: Frame, hurt: boolean, end: Walk["end"] | null) {
+  const sitting = end === "satDown";
+  const step = f.moving ? Math.sin((f.distance / STRIDE) * Math.PI) : 0;
   ctx.save();
   ctx.translate(f.at.x, f.at.y);
   ctx.scale(SIZE, SIZE);
-  oval(ctx, 0, 0.8, 4.6, 4.4, "rgba(8, 11, 28, 0.45)");
-  ctx.rotate(f.heading);
-  const sitting = end === "satDown";
-  const step = f.moving ? Math.sin((f.distance / STRIDE) * Math.PI) : 0;
+  ctx.lineCap = ctx.lineJoin = "round";
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * SHADOW.alpha;
+  oval(ctx, SHADOW.x, 3.4, 3.2, 1.6, COLORS.ink);
+  ctx.globalAlpha = alpha;
 
-  // Feet, arms, shoulders, head. "Forward" is to the right.
-  if (sitting) {
-    line(ctx, 2, "#7c93e8", 0.5, -1.6, 4, -1.8);
-    line(ctx, 2, "#7c93e8", 0.5, 1.6, 4, 1.8);
-    oval(ctx, 5, -1.8, 1.1, 1, "#f1c39b");
-    oval(ctx, 5, 1.8, 1.1, 1, "#f1c39b");
-  } else {
-    oval(ctx, step * 2.6 + 0.3, -1.7, 1.7, 1, "#f1c39b");
-    oval(ctx, -step * 2.6 + 0.3, 1.7, 1.7, 1, "#f1c39b");
-  }
+  const p = createPen(ctx);
+  if (sitting) for (const x of [-1.6, 1.6]) p.oval(x, 4, 0.9, 1.1, "skin");
+  else for (const side of [-1, 1]) p.oval(side * 1.1, 3.6 - Math.max(0, side * step) * 1.2, 1, 0.7, "skin");
+  // Leans from foot to foot.
+  ctx.rotate(step * 0.09);
   // Arms feel the way ahead, and fly up on a bump.
-  const reach = hurt ? 0.6 : 3.2;
-  const spread = hurt ? 5.4 : 2.9;
-  line(ctx, 1.7, "#7c93e8", 0, -3, reach, -spread);
-  line(ctx, 1.7, "#7c93e8", 0, 3, reach, spread);
-  oval(ctx, reach + 0.4, -spread, 0.9, 0.9, "#f1c39b");
-  oval(ctx, reach + 0.4, spread, 0.9, 0.9, "#f1c39b");
-  oval(ctx, -0.2, 0, 2.3, 3.8, "#9fb2ff");
-  line(ctx, 0.4, "#e8edff", -0.9, -2.8, -0.9, 2.8);
-  oval(ctx, 0.6, 0, 2.3, 2.3, "#f1c39b");
-  // Nightcap, flopping behind.
-  ctx.fillStyle = "#e8505b";
-  ctx.beginPath();
-  ctx.arc(0.2, 0, 2.2, Math.PI / 2, -Math.PI / 2);
-  ctx.quadraticCurveTo(-2.5, -1.6, -5, step * 0.8 + 0.6);
-  ctx.quadraticCurveTo(-2.5, 1.8, 0.2, 2.2);
-  ctx.fill();
-  line(ctx, 0.9, "#fff", 0.5, -2.1, 0.5, 2.1);
-  oval(ctx, -5, step * 0.8 + 0.6, 1.1, 1.1, "#fff");
+  for (const side of [-1, 1]) {
+    const hand = hurt ? { x: 3.9, y: -2.6 } : sitting ? { x: 2.6, y: 2.9 } : { x: 3.7, y: 0.6 };
+    p.bar([[side * 1.6, 1.2], [side * hand.x, hand.y]], 1, "pyjama");
+    p.oval(side * hand.x, hand.y, 0.65, 0.65, "skin");
+  }
+  p.oval(0, 1.7, 2.3, 2, "pyjama");
+  p.oval(0, -1, 2, 1.9, "skin");
+  p.shape([[-2.1, -1.6], [0, -4.4], [2.1, -1.6]], "cap");
+  p.oval(1, -4.6, 0.8, 0.8, "cream");
+  for (const x of [-0.8, 0.8]) p.eye(x, -0.8, hurt ? 0.7 : 0.45, !sitting);
   ctx.restore();
 }

@@ -1,11 +1,5 @@
 export type Ctx = CanvasRenderingContext2D;
 
-export function rect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) {
-  ctx.fillStyle = fill;
-  roundRect(ctx, x, y, w, h, r);
-  ctx.fill();
-}
-
 /** Starts a path. The browser's own roundRect is missing on iPhones before iOS 16. */
 export function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   const radius = Math.min(r, w / 2, h / 2);
