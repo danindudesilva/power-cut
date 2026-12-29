@@ -84,6 +84,7 @@ export const strings = {
     `${n === 0 ? "No bumps" : count(n, "bump", "bumps")} in ${(ms / 1000).toFixed(1)}s`,
   roomsFinished: "Rooms finished",
   best: "Best",
+  newBest: "New best!",
   stats: {
     title: "Power Cut: my numbers",
     play: "Back to the game",

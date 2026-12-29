@@ -54,6 +54,15 @@ export function record(save: Save, before: State, after: State): Save {
   return { ...save, daily: { day, leaves, lit, walk: null } };
 }
 
+/**
+ * Whether this endless run has beaten the best score from before it. The saved best goes up during
+ * the run, so afterwards the two numbers alone can't tell a new best from an equal one.
+ */
+export function beatBest(beaten: boolean, before: Save, after: Save, state: State): boolean {
+  if (state.daily) return beaten;
+  return state.score > 0 && (beaten || after.best > before.best);
+}
+
 function finishDaily(save: Save, day: number, leaves: number, walk: Walk): Save {
   const { path, end, ms } = walk;
   const daily: DailyRecord = { day, leaves, lit: false, walk: { path, end, ms } };

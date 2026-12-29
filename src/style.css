@@ -154,6 +154,13 @@ footer {
   color: #ffd27a;
   text-align: right;
 }
+#run-stats .new {
+  padding: 1px 10px;
+  border-radius: 12px;
+  background: #7dffb0;
+  color: #08210f;
+  font-weight: 700;
+}
 .popup #run-stats {
   flex-direction: column;
   gap: 0;
