@@ -1,7 +1,8 @@
 // The icon and link preview, drawn with the game's own shapes. Run `npm run images` after a change.
 import { buildReplay, replayAt } from "../src/core/replay";
 import type { Item, Kind } from "../src/core/room";
-import { drawBed, drawBurst, drawCandle, glow } from "../src/render/canvas";
+import { drawCandle, glow } from "../src/render/candle";
+import { drawBed, drawBurst } from "../src/render/canvas";
 import { drawFigure } from "../src/render/figure";
 import { drawItem } from "../src/render/furniture";
 import { line, type Ctx } from "../src/render/shapes";

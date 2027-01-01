@@ -1,6 +1,6 @@
 import { MAX_PIXEL_RATIO, SHARE_NOTE_MS } from "./core/config";
 import { cues } from "./core/cues";
-import { beatBest, dailyPending, openDaily, record } from "./core/daily";
+import { beatBest, dailyDone, dailyPending, endsWithBest, openDaily, record } from "./core/daily";
 import { newRun, update, type GameEvent, type State } from "./core/game";
 import type { Point } from "./core/room";
 import { shareCard, shareText } from "./core/share";
@@ -14,6 +14,7 @@ import { shareResult } from "./platform/share";
 import { createSound } from "./platform/sound";
 import { loadSave, storeSave } from "./platform/storage";
 import { WORLD, draw, isMoving } from "./render/canvas";
+import { createConfetti } from "./render/confetti";
 import { createPanel } from "./render/panel";
 import { makeShareImage } from "./render/shareImage";
 import { showStats } from "./render/stats";
@@ -69,12 +70,16 @@ function play() {
   });
 
   /** The image is made as soon as there is a result, because sharing must start right after the tap. */
-  let shareable: { walk: object; text: string; image: Promise<Blob | null> } | null = null;
+  let shareable: { from: object; text: string; image: Promise<Blob | null> } | null = null;
   function prepareShare() {
-    if (state.phase !== "result" || !state.daily || shareable?.walk === state.walk) return;
-    const card = shareCard(state.walk, state.daily.day);
+    const inEndless = state.phase === "ready" && !state.daily && dailyDone(save, today());
+    const from = inEndless ? save.daily! : state.phase === "result" && state.daily ? state.walk : null;
+    if (!from || shareable?.from === from) return;
+    const shown = inEndless ? openDaily(save, today()).state : state;
+    if (shown.phase !== "result" || !shown.daily) return;
+    const card = shareCard(shown.walk, shown.daily.day);
     shareable = {
-      walk: state.walk,
+      from,
       text: shareText(card, location.origin + location.pathname),
       image: makeShareImage(card).catch(() => null),
     };
@@ -100,7 +105,6 @@ function play() {
       if (!starting) send({ type: "next", seed: newSeed() });
       else if (state.phase === "ready") send({ type: "lightsOn" });
     },
-    showMe: () => send({ type: "showMe" }),
     share: () => void share(),
     mode() {
       if (!state.daily) return enterDaily();
@@ -114,6 +118,7 @@ function play() {
     },
   });
 
+  const confetti = createConfetti(document.querySelector<HTMLCanvasElement>("#confetti")!);
   let painted: { state: State; moving: boolean } | null = null;
   function paint(t: number) {
     draw(ctx, state, t, prefersReducedMotion());
@@ -125,6 +130,7 @@ function play() {
     const scale = Math.min(stage.clientWidth / WORLD.w, stage.clientHeight / WORLD.h);
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
     canvas.style.width = `${WORLD.w * scale}px`;
+    stage.style.setProperty("--room-width", canvas.style.width);
     canvas.style.height = `${WORLD.h * scale}px`;
     canvas.width = Math.round(WORLD.w * scale * dpr);
     canvas.height = Math.round(WORLD.h * scale * dpr);
@@ -181,15 +187,17 @@ function play() {
     requestAnimationFrame(frame);
     const t = now();
     step({ type: "tick" }, t);
-    for (const cue of cues(last.state, state, last.t, t)) sound.play(cue);
+    const best = endsWithBest(state, newBest, save);
+    for (const cue of cues(last.state, state, last.t, t, best)) sound.play(cue);
     last = { state, t };
     if (painted?.state !== state || painted.moving) paint(t);
+    confetti(best && !prefersReducedMotion(), t);
     prepareShare();
     if (shareNote && t > shareNote.until) shareNote = null;
     const date = wallClock();
     showPanel(state, t, {
       save,
-      newBest,
+      newBest: best,
       today: dayNumber(date),
       msToMidnight: msToMidnight(date),
       shareNote: shareNote?.text ?? null,

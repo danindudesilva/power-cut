@@ -7,19 +7,19 @@ import {
 import type { State, Walk } from "../core/game";
 import { replayAt, type Frame, type Replay } from "../core/replay";
 import { CELL, COLS, ROWS, type Point, type Room } from "../core/room";
+import { drawCandle, glow } from "./candle";
 import { fadeAt, popAt, shakeAt, wobbleAt } from "./effects";
 import { drawFigure } from "./figure";
 import { drawItem, itemReach } from "./furniture";
 import { placeMarks } from "./marks";
 import type { Pen } from "./pen";
-import { line, oval, ring, roundRect, type Ctx } from "./shapes";
+import { line, ring, roundRect, type Ctx } from "./shapes";
+import { drawScene } from "./scene";
 import { stamp } from "./sprite";
 import { COLORS, FONT, GLOW, LINE, MARK, lineColor } from "./theme";
 
 export const WORLD = { w: COLS * CELL, h: ROWS * CELL };
 
-/** The flame would be cut off by the wall, so the candle is drawn a little below its real spot. */
-const CANDLE_DROP = 2.4;
 /** From the middle of the figure to its hand. */
 const HAND = 5.6;
 
@@ -64,9 +64,9 @@ export function isMoving(s: State, now: number): boolean {
 /** Draws one frame. The context must be scaled so that 1 unit is 1 world unit. */
 export function draw(ctx: Ctx, s: State, now: number, reduced: boolean) {
   ctx.globalAlpha = 1;
+  if (s.phase === "ready") return drawScene(ctx);
   ctx.fillStyle = COLORS.night;
   ctx.fillRect(0, 0, WORLD.w, WORLD.h);
-  if (s.phase === "ready") return;
 
   const walk = s.phase === "reveal" || s.phase === "result" ? s.walk : null;
   const ms = s.phase === "reveal" ? now - s.since : Infinity;
@@ -98,7 +98,6 @@ export function draw(ctx: Ctx, s: State, now: number, reduced: boolean) {
 
   if (s.phase === "walking" && s.pointer !== null)
     glow(ctx, s.path[s.path.length - 1], GLOW.fingerRadius, GLOW.fingerAlpha);
-  if (s.phase === "result" && s.showSolution) drawSolution(ctx, s.room.solution);
   if (walk && frame) {
     ctx.globalAlpha = lit;
     drawTrail(ctx, walk, frame);
@@ -121,6 +120,12 @@ export function draw(ctx: Ctx, s: State, now: number, reduced: boolean) {
     walk.replay.bumps.forEach((b, i) => drawMark(ctx, spots[i], i + 1, ms - b.atMs, reduced));
   }
   ctx.restore();
+  if (s.phase === "viewing" && lit < 1) {
+    // The room fades in through the scene.
+    ctx.globalAlpha = 1 - lit;
+    drawScene(ctx);
+    ctx.globalAlpha = 1;
+  }
 }
 
 function drawRoom(ctx: Ctx, room: Room, replay: Replay | null, ms: number, reduced: boolean) {
@@ -193,61 +198,12 @@ function drawBedEdge(ctx: Ctx, s: State, now: number, strength: number) {
   ctx.globalAlpha = 1;
 }
 
-/** `t` runs from 0 to 1 as the candle throws sparks. */
-export function drawCandle(ctx: Ctx, spot: Point, t: number, burning = true) {
-  const at = { x: spot.x, y: spot.y + CANDLE_DROP };
-  stamp(ctx, "candle", { x: at.x - 5, y: at.y - 3, w: 10, h: 10 }, candlePicture);
-  if (!burning) return line(ctx, 0.5, COLORS.ink, at.x, at.y + 0.7, at.x, at.y - 0.6);
-  // A teardrop flame with a pale middle.
-  for (const [size, color] of [
-    [1, COLORS.flame],
-    [0.5, COLORS.flameCore],
-  ] as const) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(at.x, at.y - 6 * size - 1.3);
-    ctx.bezierCurveTo(at.x + 2.6 * size, at.y - 3 * size - 1, at.x + 1.8 * size, at.y - 0.4, at.x, at.y - 0.4);
-    ctx.bezierCurveTo(at.x - 1.8 * size, at.y - 0.4, at.x - 2.6 * size, at.y - 3 * size - 1, at.x, at.y - 6 * size - 1.3);
-    ctx.fill();
-  }
-  if (t > 0 && t < 1)
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      const far = 5 + 13 * (1 - (1 - t) ** 2);
-      ctx.globalAlpha = 1 - t;
-      oval(ctx, at.x + Math.cos(a) * far, at.y + Math.sin(a) * far, 0.9, 0.9, COLORS.flame);
-      ctx.globalAlpha = 1;
-    }
-}
-
-function candlePicture(p: Pen) {
-  p.oval(5, 8.1, 3.3, 1.2, "brass");
-  p.box(3.8, 3.9, 2.4, 4.2, 0.6, "cream");
-}
-
-export function glow(ctx: Ctx, at: Point, radius: number, strength: number) {
-  const g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
-  g.addColorStop(0, COLORS.glow);
-  g.addColorStop(1, `${COLORS.glow}00`);
-  ctx.globalAlpha = strength;
-  ctx.fillStyle = g;
-  ctx.fillRect(at.x - radius, at.y - radius, radius * 2, radius * 2);
-  ctx.globalAlpha = 1;
-}
-
 function drawTrail(ctx: Ctx, walk: Walk, frame: Frame) {
   const points = walk.path.slice(0, frame.passed).flatMap((p) => [p.x, p.y]);
   points.push(frame.at.x, frame.at.y);
   ctx.setLineDash([0.1, LINE.trailGap]);
   line(ctx, LINE.trail, COLORS.ink, ...points);
   ctx.setLineDash([]);
-}
-
-function drawSolution(ctx: Ctx, solution: Point[]) {
-  const points = solution.flatMap((p) => [p.x, p.y]);
-  // Solid, so it can't be mistaken for the dotted path that was walked.
-  line(ctx, LINE.solutionEdge, COLORS.cream, ...points);
-  line(ctx, LINE.solution, COLORS.solution, ...points);
 }
 
 /** A numbered comic-book burst beside the place it happened. */

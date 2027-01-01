@@ -6,7 +6,7 @@ Do people replay without being asked, come back the next day, and send it to som
 ## 2. Core loop
 | State | What happens | Leaves when |
 |---|---|---|
-| `ready` | Room is fully dark. A pop-up over the room holds the "Lights on" button and any help | Player taps |
+| `ready` | A night-time bedroom, the same picture for every room. A pop-up over it holds the "Lights on" button and any help | Player taps |
 | `viewing` | Room is lit. A bar shows time left. Touches are ignored | `viewMs` runs out |
 | `dark` | Lights fade out over 150 ms. Only the bed edge and candle flame glow | Player touches the bed |
 | `walking` | Player drags. A faint glow follows the finger. No trail and no bump feedback | Reaches candle, runs out of time, or lifts for too long |
@@ -41,7 +41,7 @@ Known-good check (generator version 2) for `generateRoom('daily-1', 5)`, listed 
 **Daily room**
 - Seed `daily-N` at `DAILY_LEVEL`. N counts days from `LAUNCH_DATE` in `config.ts`, which is day 1 (1 January 2027). Before that day there is no daily room.
 - N comes from the player's local calendar date. Compute it from local year, month and day through `Date.UTC`, so daylight saving can't shift it.
-- One attempt a day. After that, show the result and a countdown to local midnight.
+- One attempt a day. After that, show the result and a countdown to local midnight. Endless then has no Daily button until midnight, but a share icon in the corner of its `ready` screen still shares the result.
 - Streak: consecutive days on which the candle was reached, with any number of bumps.
 
 **Endless**
@@ -60,7 +60,7 @@ This is the moment people will share. Give it the most polish.
 - Then show one line chosen by outcome, such as "The dog did not appreciate that." Write at least 8 for each item kind, 8 for a clean walk and 8 for each way of failing (3 for leaving the daily room). The line fits the walk: quick, ordinary or slow for a clean one; the item, the hurry or the mess for a bumpy one; and nearly there, barely left the bed or neither for a failed one. The limits are in `config.ts`. In endless, lines take turns: none comes back until all of its kind have been shown.
 - The result is a pop-up over the dimmed room, holding the text and every button. It ignores taps for its first 400 ms, so a double tap that skips the reveal can't also press a button. The `ready` pop-up sits in the same place and does the same, so a double tap on "Next room" can't also turn the lights on.
 - A clean walk shows a short title such as "Success!", which fits the speed and takes turns the same way, and the funny line. In endless, any other walk shows how it failed, if it did, and "You have only 2 bumps left."; when the run ends it shows a title such as "Game over!" instead, with the rooms finished and the best score on their own lines. If the run beat the old best, "Best" becomes "New best!"; an equal score doesn't count. The daily room has no lives, so it shows the number of bumps. The time is only in the share text.
-- After a failed or bumpy walk, a "Show me" button draws `room.solution`. The text and the remaining buttons then move below the room, so they don't cover it.
+- A run that ends with a new best score also gets confetti and a short fanfare.
 
 ## 6. Sharing
 Text, without revealing the layout:
@@ -80,11 +80,12 @@ Power Cut #12
 - "Warm Oat": an old cartoon in quiet colours. Pale washed floorboards, faded furniture seen from above, cream cards and a deep violet night. Strong colour is only for things that matter, such as the candle and the bump stars. Furniture must be recognisable at arm's length on a 360 px wide phone.
 - Every shape has a thin outline (0.42 units) in a darker shade of its own colour, a slightly darker lower right, and a shadow to the lower right. Light comes from the top left.
 - The furniture is asleep. An item that gets bumped opens its eyes and is cross. Table, sofa and cupboard have faces, the chair and the dog only eyes, and the rest nothing.
-- The walked path is a dotted dark line. The safe route is a solid green one.
+- The walked path is a dotted dark line.
 - Items differ by shape as well as colour. The dog should look asleep.
+- The `ready` picture is seen from the side and never uses the real room, not even blurred: players could study it for as long as they like.
 - Every colour, line weight and corner size is in `src/render/theme.ts`.
-- Sounds, all from WebAudio: switch click, fan winding down, thud, candle chime. Mute button, remembered.
-- `prefers-reduced-motion`: no shake, and a simple fade instead of the wobble.
+- Sounds, all from WebAudio: switch click, fan winding down, thud, candle chime, new best fanfare. Mute button, remembered.
+- `prefers-reduced-motion`: no shake, no confetti, and a simple fade instead of the wobble.
 - Controls are at least 48 px. Everything outside the walk works by keyboard and screen reader.
 
 ## 8. Saved data

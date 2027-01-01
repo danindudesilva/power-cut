@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { beatBest, currentStreak, dailyDone, openDaily, record } from "./daily";
-import { dailyReady, newRun, update, type GameEvent, type State } from "./game";
+import { beatBest, currentStreak, dailyDone, endsWithBest, openDaily, record } from "./daily";
+import { buildWalk, dailyReady, newRun, update, type GameEvent, type State } from "./game";
 import { DAILY_LEVEL, difficulty, generateRoom } from "./room";
 import { emptySave, parseSave, type Save } from "./save";
 
@@ -207,6 +207,20 @@ describe("beating the best score", () => {
   it("counts a first score, but not a run without a finished room", () => {
     expect(finish(1, 0)).toBe(true);
     expect(finish(0, 0)).toBe(false);
+  });
+
+  it("is celebrated only when the run is over and nothing has beaten it since", () => {
+    const save = { ...emptySave(), best: 6 };
+    const { room } = newRun("b");
+    const walk = buildWalk(room, [room.start, room.candle], "candle", 3000, 1);
+    const over: State = { ...newRun("b"), phase: "result", walk, lives: 0, score: 6 };
+    expect(endsWithBest(over, true, save)).toBe(true);
+    expect(endsWithBest(over, false, save)).toBe(false);
+    expect(endsWithBest({ ...over, lives: 1 }, true, save)).toBe(false);
+    expect(endsWithBest({ ...over, phase: "reveal", since: 0 }, true, save)).toBe(false);
+    // Another tab did better.
+    expect(endsWithBest(over, true, { ...save, best: 7 })).toBe(false);
+    expect(endsWithBest({ ...over, daily: { day: 5, leaves: 0 } }, true, save)).toBe(false);
   });
 
   it("is forgotten when the next run starts, and kept during the daily room", () => {
