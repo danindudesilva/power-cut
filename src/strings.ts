@@ -27,11 +27,11 @@ export const strings = {
   nextDaily: (time: string) => `Next room in ${time}`,
   dailyWaiting: "A new room is ready.",
   share: "Share",
+  shareDaily: (day: number) => `Share Daily #${day}`,
   copied: "Copied",
   shareFailed: "Failed",
   shareTitle: (day: number) => `Power Cut #${day}`,
   neverLeft: "Never left the bed",
-  showMe: "Show me",
   bumpCount: (n: number) => (n === 0 ? "" : `${count(n, "bump", "bumps")}!`),
   /** The title after a clean walk, or when the run is over. These take turns too. */
   titles: {

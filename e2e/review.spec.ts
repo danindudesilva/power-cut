@@ -1,6 +1,5 @@
 // Problems found in review that only show up in a real page.
 import { expect, test, type Page } from "@playwright/test";
-import { COLORS } from "../src/render/theme";
 import { DAILY_LEVEL, generateRoom } from "../src/core/room";
 
 const phase = (page: Page, name: string) =>
@@ -18,11 +17,12 @@ const hideAndLook = (page: Page, col: number, row: number) =>
         return r + g + b;
       };
       const before = look();
+      const lit = canvas.toDataURL();
       Object.defineProperty(document, "hidden", { value: true, configurable: true });
       document.dispatchEvent(new Event("visibilitychange"));
-      const after = look();
+      const after = canvas.toDataURL();
       Object.defineProperty(document, "hidden", { value: false, configurable: true });
-      return { before, after };
+      return { before, lit, after };
     },
     [col * 10, row * 10],
   );
@@ -30,14 +30,18 @@ const hideAndLook = (page: Page, col: number, row: number) =>
 test("the room is wiped from the screen the moment the app is hidden", async ({ page }) => {
   await page.goto("/?today=2027-01-05T12:00:00");
   await page.getByRole("button", { name: "Daily #5" }).click();
+  const picture = () => page.evaluate(() => document.querySelector<HTMLCanvasElement>("#room")!.toDataURL());
+  await phase(page, "ready");
+  const start = await picture();
   await page.getByRole("button", { name: "Lights on" }).click();
   await phase(page, "viewing");
   await page.waitForTimeout(400);
   const [item] = generateRoom("daily-5", DAILY_LEVEL).items;
-  const { before, after } = await hideAndLook(page, item.col + item.w / 2, item.row + item.h / 2);
-  const night = [1, 3, 5].reduce((sum, i) => sum + parseInt(COLORS.night.slice(i, i + 2), 16), 0);
-  expect(before).toBeGreaterThan(night + 100);
-  expect(after).toBe(night);
+  const { before, lit, after } = await hideAndLook(page, item.col + item.w / 2, item.row + item.h / 2);
+  expect(before).toBeGreaterThan(0);
+  expect(lit === start).toBe(false);
+  // Back to the picture from before the lights went on, which shows nothing of this room.
+  expect(after === start).toBe(true);
 });
 
 test("works on phones without roundRect and when pointer capture is refused", async ({ page }) => {

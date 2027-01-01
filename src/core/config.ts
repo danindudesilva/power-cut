@@ -40,6 +40,11 @@ export const REDUCED_FADE_MS = 700;
 /** The candle flares and sparks when the figure arrives. */
 export const ARRIVE_MS = 600;
 
+/** Confetti for a new best score. It fades out over the last part. */
+export const CONFETTI_MS = 2600;
+export const CONFETTI_FADE_MS = 600;
+export const CONFETTI_PIECES = 90;
+
 /** More pixels than this cost frames on cheap phones and are hard to see. */
 export const MAX_PIXEL_RATIO = 2;
 

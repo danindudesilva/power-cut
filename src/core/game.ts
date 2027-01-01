@@ -58,7 +58,7 @@ export type State = Run &
         liftedAt: number | null;
       }
     | { phase: "reveal"; since: number; walk: Walk }
-    | { phase: "result"; walk: Walk; showSolution: boolean }
+    | { phase: "result"; walk: Walk }
   );
 type Walking = Extract<State, { phase: "walking" }>;
 
@@ -73,8 +73,6 @@ export type GameEvent =
   | { type: "hidden"; seed: string }
   /** A fresh tap during the reveal. */
   | { type: "skip" }
-  /** Draws the solution on the result. */
-  | { type: "showMe" }
   /** Leaves the result. The seed is for the next room. */
   | { type: "next"; seed: string };
 
@@ -92,7 +90,6 @@ export const dailyResult = (day: number, leaves: number, walk: Walk): State => (
   ...dailyReady(day, leaves),
   phase: "result",
   walk,
-  showSolution: false,
 });
 
 export function update(before: State, event: GameEvent, now: number): State {
@@ -126,10 +123,6 @@ export function update(before: State, event: GameEvent, now: number): State {
         : s;
     case "skip":
       return s.phase === "reveal" && now >= s.since + SKIP_GUARD_MS ? toResult(s) : s;
-    case "showMe":
-      return s.phase === "result" && !s.showSolution && canShowSolution(s.walk)
-        ? { ...s, showSolution: true }
-        : s;
     case "next": {
       if (s.phase !== "result" || s.daily) return s;
       if (s.lives === 0) return newRun(event.seed);
@@ -138,10 +131,6 @@ export function update(before: State, event: GameEvent, now: number): State {
     }
   }
 }
-
-/** A clean walk needs no help. */
-export const canShowSolution = (walk: Walk) =>
-  walk.end !== "candle" || walk.bumps.length > 0;
 
 const run = ({ level, lives, score, room, daily }: Run): Run => ({
   level,
@@ -172,7 +161,6 @@ const toResult = (s: Extract<State, { phase: "reveal" }>): State => ({
   ...run(s),
   phase: "result",
   walk: s.walk,
-  showSolution: false,
 });
 
 function expire(s: State, now: number): State {

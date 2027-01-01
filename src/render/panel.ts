@@ -1,6 +1,6 @@
 import { POPUP_GUARD_MS } from "../core/config";
 import { currentStreak, dailyDone } from "../core/daily";
-import { canShowSolution, type State, type Walk } from "../core/game";
+import type { State, Walk } from "../core/game";
 import { pickFresh, pickLine, type LineAbout } from "../core/line";
 import { replayAt } from "../core/replay";
 import { difficulty, type Point } from "../core/room";
@@ -22,10 +22,10 @@ function setLabel(button: HTMLButtonElement, label: string | null) {
   if (label !== null) setText(button, label);
 }
 
-type Actions = Record<"main" | "showMe" | "share" | "mode" | "mute", () => void>;
+type Actions = Record<"main" | "share" | "mode" | "mute", () => void>;
 export type Info = {
   save: Save;
-  /** This endless run has beaten the best score. */
+  /** This is the end of a run that beat the best score. */
   newBest: boolean;
   today: number;
   msToMidnight: number;
@@ -83,8 +83,9 @@ export function createPanel(actions: Actions) {
   const countdown = find("countdown");
   const note = find("note");
   const main = find<HTMLButtonElement>("button");
-  const showMe = find<HTMLButtonElement>("show-me");
   const share = find<HTMLButtonElement>("share");
+  const shareDaily = find<HTMLButtonElement>("share-daily");
+  const shareDailyNote = find("share-daily-note");
   const mode = find<HTMLButtonElement>("mode");
   const mute = find<HTMLButtonElement>("mute");
   setText(find("title"), strings.title);
@@ -92,8 +93,8 @@ export function createPanel(actions: Actions) {
   find("room").setAttribute("aria-label", strings.room);
   bar.setAttribute("aria-label", strings.timeLeft);
   main.addEventListener("click", actions.main);
-  showMe.addEventListener("click", actions.showMe);
   share.addEventListener("click", actions.share);
+  shareDaily.addEventListener("click", actions.share);
   mode.addEventListener("click", actions.mode);
   mute.addEventListener("click", actions.mute);
   const wordsFor = createWords();
@@ -133,13 +134,11 @@ export function createPanel(actions: Actions) {
       setText(score, strings.score(reached ? s.score - 1 : s.score));
     }
 
-    // The safe route is drawn in the room, so the card moves out of its way.
-    const isResult = s.phase === "result" && !s.showSolution;
-    const popup = isResult || s.phase === "ready";
+    const popup = s.phase === "result" || s.phase === "ready";
     if (popup !== (openedAt !== null) || (popup && phaseChanged)) {
       openedAt = popup ? now : null;
       card.classList.toggle("popup", popup);
-      if (isResult) {
+      if (s.phase === "result") {
         card.setAttribute("role", "dialog");
         card.setAttribute("aria-labelledby", "headline");
       } else {
@@ -154,10 +153,8 @@ export function createPanel(actions: Actions) {
     if (over) {
       setText(roomsValue, String(s.score));
       setText(bestValue, String(save.best));
-      // Another tab may have done even better since.
-      const isNew = info.newBest && s.score >= save.best;
-      setText(bestLabel, isNew ? strings.newBest : strings.best);
-      bestLabel.classList.toggle("new", isNew);
+      setText(bestLabel, info.newBest ? strings.newBest : strings.best);
+      bestLabel.classList.toggle("new", info.newBest);
     }
     const words = s.phase === "result" ? wordsFor(s.walk, s.room.candle, s.daily !== null, over) : null;
     setText(success, words?.title ?? "");
@@ -177,9 +174,17 @@ export function createPanel(actions: Actions) {
     setLabel(main, mainLabel(s, newDay ? today : null));
     setLabel(share, dailyOver ? (info.shareNote ?? strings.share) : null);
     setText(note, info.shareNote ?? "");
-    const canShow = s.phase === "result" && !s.showSolution && canShowSolution(s.walk);
-    setLabel(showMe, canShow && !newDay ? strings.showMe : null);
-    setLabel(mode, modeLabel(s, today, newDay));
+    const played = dailyDone(save, today);
+    setLabel(mode, modeLabel(s, today, newDay, played));
+
+    // The daily result stays within reach while it is today's.
+    const canShareDaily = s.phase === "ready" && !s.daily && played;
+    setHidden(shareDaily, !canShareDaily);
+    if (canShareDaily) {
+      const label = strings.shareDaily(save.daily!.day);
+      if (shareDaily.getAttribute("aria-label") !== label) shareDaily.setAttribute("aria-label", label);
+      setText(shareDailyNote, info.shareNote ?? "");
+    }
 
     // Buttons are hidden during the walk, which drops keyboard focus. Put it back afterwards.
     const lost = !(document.activeElement instanceof HTMLButtonElement) || document.activeElement.hidden;
@@ -212,10 +217,10 @@ function mainLabel(s: State, newDay: number | null): string | null {
 }
 
 /** The button that switches between endless and the daily room. */
-function modeLabel(s: State, today: number, newDay: boolean): string | null {
+function modeLabel(s: State, today: number, newDay: boolean, played: boolean): string | null {
   if (s.daily)
     return s.phase === "ready" || (s.phase === "result" && !newDay) ? strings.playEndless : null;
-  return s.phase === "ready" && today >= 1 ? strings.daily(today) : null;
+  return s.phase === "ready" && today >= 1 && !played ? strings.daily(today) : null;
 }
 
 function clockTime(ms: number): string {

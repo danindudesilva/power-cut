@@ -24,7 +24,7 @@ async function drag(page: Page, points: Point[]) {
   await phase(page, "result");
 }
 
-test("one attempt a day, kept after a reload, and a new room at midnight", async ({ page }) => {
+test("one attempt a day, and no Daily button after it", async ({ page }) => {
   const room = generateRoom("daily-5", DAILY_LEVEL);
   await page.goto(at(5));
   await page.getByRole("button", { name: "Daily #5" }).click();
@@ -38,11 +38,24 @@ test("one attempt a day, kept after a reload, and a new room at midnight", async
   await expect(popup.getByRole("button", { name: "Endless" })).toBeVisible();
   await shot(page, "daily-result");
 
-  await page.goto(at(5, "23:59:57"));
+  await popup.getByRole("button", { name: "Endless" }).click();
+  await phase(page, "ready");
+  await expect(page.locator("#mode")).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Lights on" })).toBeVisible();
+  await expect(page.locator("#mode")).toBeHidden();
+  // The next day it's back.
+  await page.goto(at(6));
+  await page.getByRole("button", { name: "Daily #6" }).click();
+  await expect(page.getByText("Streak 1")).toBeVisible();
+});
+
+test("a result left open offers the new room at midnight", async ({ page }) => {
+  test.setTimeout(40_000);
+  await page.goto(at(5, "23:59:46"));
   await page.getByRole("button", { name: "Daily #5" }).click();
-  await phase(page, "result");
-  await expect(page.getByRole("button", { name: "Lights on" })).toBeHidden();
-  await expect(page.getByText("A new room is ready.")).toBeVisible();
+  await drag(page, generateRoom("daily-5", DAILY_LEVEL).solution);
+  await expect(page.getByText("A new room is ready.")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Daily #6" }).click();
   await phase(page, "ready");
   await expect(page.getByText("Daily #6")).toBeVisible();
@@ -60,10 +73,9 @@ test("reloading during the attempt gives one more try, then none", async ({ page
   await page.getByRole("button", { name: "Lights on" }).click();
   await phase(page, "viewing");
   await page.reload();
-  await page.getByRole("button", { name: "Daily #8" }).click();
-  await phase(page, "result");
-  await expect(page.getByText("You left twice")).toBeVisible();
-  await shot(page, "daily-left");
+  // The attempt is used up.
+  await expect(page.getByRole("button", { name: "Lights on" })).toBeVisible();
+  await expect(page.locator("#mode")).toBeHidden();
 });
 
 test("copies the result when there is no share sheet, and keeps the endless run", async ({ page }) => {
@@ -91,6 +103,24 @@ test("copies the result when there is no share sheet, and keeps the endless run"
   await page.getByRole("button", { name: "Endless" }).click();
   await phase(page, "ready");
   await expect(page.getByText("Level 1")).toBeVisible();
+
+  // The same result can still be shared from here, also after a reload, until the day is over.
+  const icon = page.getByRole("button", { name: "Share Daily #9" });
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await page.evaluate(() => void ((window as any).copied = null));
+    await icon.click();
+    await expect(icon).toContainText("Copied");
+    await shot(page, `share-icon-${reload}`);
+    expect(await page.evaluate(() => (window as any).copied as string)).toBe(lines.join("\n"));
+  }
+  const box = (await icon.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+  await page.getByRole("button", { name: "Lights on" }).click();
+  await expect(icon).toBeHidden();
+  await page.goto(at(10));
+  await expect(page.getByRole("button", { name: "Daily #10" })).toBeVisible();
+  await expect(page.locator("#share-daily")).toBeHidden();
 });
 
 test("shares a 1080 x 1350 image", async ({ page }) => {
@@ -137,7 +167,7 @@ test("plays when storage is blocked", async ({ page }) => {
   await drag(page, generateRoom("daily-9", DAILY_LEVEL).solution);
   await expect(page.getByText("Streak 1")).toBeVisible();
   await page.getByRole("button", { name: "Endless" }).click();
-  await page.getByRole("button", { name: "Daily #9" }).click();
-  await phase(page, "result");
+  await phase(page, "ready");
+  await expect(page.locator("#mode")).toBeHidden();
   expect(errors).toEqual([]);
 });

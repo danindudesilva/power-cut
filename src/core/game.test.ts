@@ -256,30 +256,6 @@ describe("reveal", () => {
   });
 });
 
-describe("show me", () => {
-  const showMe: GameEvent = { type: "showMe" };
-  const at = WALK_AT + 3000;
-
-  it("shows the solution after a bumpy walk", () => {
-    const s = as(finish(walking(), [ready().room.candle]), "result");
-    expect(s.showSolution).toBe(false);
-    expect(as(update(s, showMe, at), "result").showSolution).toBe(true);
-  });
-
-  it("shows the solution after a failed walk without bumps", () => {
-    const s = play(walking(), [WALK_AT + walkMs, tick], [WALK_AT + walkMs + SKIP_GUARD_MS, { type: "skip" }]);
-    expect(as(s, "result").walk.bumps).toEqual([]);
-    expect(as(update(s, showMe, 50000), "result").showSolution).toBe(true);
-  });
-
-  it("does nothing after a clean walk or outside the result", () => {
-    const clean = finish(walking(), ready().room.solution);
-    expect(update(clean, showMe, at)).toBe(clean);
-    for (const s of [ready(), viewing(), dark(), walking()])
-      expect(update(s, showMe, T0 + 1)).toBe(s);
-  });
-});
-
 describe("result and scoring", () => {
   it("scores a clean walk and goes to the next level", () => {
     const s = as(finish(walking(), ready().room.solution), "result");

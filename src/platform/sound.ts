@@ -57,6 +57,12 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, cue: Cue, t: num
       [880, 1109, 1319, 1760].forEach((f, i) =>
         tone(ctx, out, "sine", t + i * 0.09, 1.1, 0.17, f, f),
       );
+      return;
+    case "newBest":
+      // A party popper, then a small fanfare that ends on a chord.
+      noise(ctx, out, t, 0.05, 0.4, "highpass", 1500);
+      [523, 659, 784].forEach((f, i) => tone(ctx, out, "triangle", t + 0.08 + i * 0.12, 0.22, 0.3, f, f));
+      [784, 1047, 1319].forEach((f) => tone(ctx, out, "triangle", t + 0.46, 1.1, 0.2, f, f));
   }
 }
 

@@ -63,6 +63,10 @@ export function beatBest(beaten: boolean, before: Save, after: Save, state: Stat
   return state.score > 0 && (beaten || after.best > before.best);
 }
 
+/** True on the last screen of a run that beat the best score. Another tab may have beaten it since. */
+export const endsWithBest = (s: State, beaten: boolean, save: Save) =>
+  beaten && s.phase === "result" && !s.daily && s.lives === 0 && s.score >= save.best;
+
 function finishDaily(save: Save, day: number, leaves: number, walk: Walk): Save {
   const { path, end, ms } = walk;
   const daily: DailyRecord = { day, leaves, lit: false, walk: { path, end, ms } };

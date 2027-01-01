@@ -47,8 +47,6 @@ export const COLORS = {
   mark: "#ffc93f",
   /** The spot where a bump happened. */
   bad: "#c9553f",
-  /** The safe route. */
-  solution: "#2f6b3a",
 } as const;
 export type ColorName = keyof typeof COLORS;
 
@@ -75,8 +73,6 @@ export const LINE = {
   plank: 0.45,
   trail: 1.5,
   trailGap: 4,
-  solution: 1.6,
-  solutionEdge: 3,
   mark: 0.5,
   spot: 0.8,
   spotEdge: 1.6,
@@ -108,6 +104,16 @@ export const GLOW = {
   fingerAlpha: 0.35,
   bedAlpha: 0.12,
 };
+/** The bedroom behind "Lights on". */
+export const SCENE = { dark: 0.6, curtainDark: 0.5, glowRadius: 30, glowAlpha: 0.5 };
+/** Sizes in screen pixels, speeds in pixels a second. */
+export const CONFETTI = {
+  colors: ["mark", "cloth", "sofaLight", "blade", "leafLight", "cream"],
+  size: 11,
+  drag: 2.2,
+  fall: 190,
+  throwUp: 620,
+} as const satisfies { colors: readonly ColorName[]; [speed: string]: unknown };
 export const FONT = "system-ui, sans-serif";
 
 /** The page around the room. The names become CSS variables, such as --card. */
@@ -123,7 +129,7 @@ export const UI = {
   button: "#a94f40",
   "button-text": COLORS.flameCore,
   second: "#2c5f5b",
-  good: COLORS.solution,
+  good: "#2f6b3a",
   bad: "#8f3c2f",
   timer: COLORS.flame,
   /** What the pop-up dims the room with. */

@@ -62,6 +62,15 @@ describe("cues", () => {
     expect(listen(sat, T + 800, T + 9000)).toEqual([]);
   });
 
+  it("plays a fanfare once, when a run with a new best ends", () => {
+    if (straight.phase !== "reveal") throw new Error("expected a reveal");
+    const reveal = { ...straight, lives: 0 };
+    const over = update(reveal, { type: "skip" }, T + SKIP_GUARD_MS);
+    expect(cues(reveal, over, T, T + 16, true)).toEqual([{ type: "newBest" }]);
+    expect(cues(over, over, T + 16, T + 32, true)).toEqual([]);
+    expect(cues(reveal, over, T, T + 16, false)).toEqual([]);
+  });
+
   it("plays nothing more after a skip", () => {
     const skipped = update(straight, { type: "skip" }, T + SKIP_GUARD_MS);
     expect(skipped.phase).toBe("result");

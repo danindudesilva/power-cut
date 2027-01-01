@@ -1,6 +1,7 @@
 import { shareFacts, type ShareCard } from "../core/share";
 import { strings } from "../strings";
-import { drawBed, drawBurst, drawCandle, glow } from "./canvas";
+import { drawCandle, glow } from "./candle";
+import { drawBed, drawBurst } from "./canvas";
 import { line, type Ctx } from "./shapes";
 import { COLORS, FONT } from "./theme";
 

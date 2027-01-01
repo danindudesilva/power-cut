@@ -89,7 +89,6 @@ test("dragging along the solution clears level 1", async ({ page }) => {
   expect(Object.values(strings.titles).flat()).toContain(await page.locator("#success").textContent());
   await expect(page.locator("#message")).not.toContainText(/bump|\d/);
   expect(await coversRoom(page)).toBe(true);
-  await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
   await expect(page.getByText("Lives 3")).toBeVisible();
   await page.getByRole("button", { name: "Next room" }).click();
   await expect(page.getByText("Level 2")).toBeVisible();
@@ -109,14 +108,15 @@ test("dragging straight at the candle bumps into something", async ({ page }) =>
   await expect(page.locator("#message")).not.toContainText(/\d\.\ds/);
   await expect(page.locator("#success")).toBeHidden();
   await expect(page.getByText(`Lives ${Math.max(0, 3 - expected)}`)).toBeVisible();
-  await page.getByRole("button", { name: "Show me" }).click();
-  await expect(page.getByRole("button", { name: "Show me" })).toBeHidden();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  const canvas = (await page.locator("#room").boundingBox())!;
-  const card = (await page.locator("#card").boundingBox())!;
-  expect(card.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
-  await expect(page.locator("#button")).toBeVisible();
+  await expect(page.locator("#buttons button:visible")).toHaveText(["Next room"]);
 });
+
+const hasPaint = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#confetti")!;
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    return data.some((v) => v > 0);
+  });
 
 /** A room where walking straight at the candle uses up all three lives. */
 function deadlyRoom() {
@@ -137,6 +137,7 @@ test("the end of a run without a new best shows the old one", async ({ page }) =
   await walkToResult(page, straight, seed);
   await expect(page.locator("#run-stats dt")).toHaveText(["Rooms finished", "Best"]);
   await expect(page.locator("#run-stats dd")).toHaveText(["1", "9"]);
+  await expect(page.locator("#confetti")).toBeHidden();
 });
 
 test("the end of a run shows a title and the numbers on their own lines", async ({ page }) => {
@@ -146,21 +147,29 @@ test("the end of a run shows a title and the numbers on their own lines", async 
   expect(strings.titles.over).toContain(await popup.locator("#success").textContent());
   await expect(popup.locator("#run-stats dt")).toHaveText(["Rooms finished", "New best!"]);
   await expect(popup.locator("#run-stats dd")).toHaveText(["1", "1"]);
+  // Confetti falls over the pop-up without getting in the way, then goes.
+  const confetti = page.locator("#confetti");
+  await expect(confetti).toBeVisible();
+  expect(await hasPaint(page)).toBe(true);
   const [rooms, best] = await popup.locator("#run-stats dt").all();
   expect((await best.boundingBox())!.y).toBeGreaterThan((await rooms.boundingBox())!.y);
 
-  // Below the room there is less space, and nothing may be cut off.
-  await page.getByRole("button", { name: "Show me" }).click();
-  await expect(popup).toBeHidden();
-  await expect(page.locator("#run-stats")).toBeVisible();
-  const canvas = (await page.locator("#room").boundingBox())!;
-  const card = (await page.locator("#card").boundingBox())!;
-  expect(card.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
-  expect(card.y + card.height).toBeLessThanOrEqual(740);
-  await page.screenshot({ path: test.info().outputPath("5-show-me.png") });
   await page.getByRole("button", { name: "Play again" }).click();
   await expect(page.getByText("Lives 3")).toBeVisible();
   await expect(page.locator("#run-stats")).toBeHidden();
+  await expect(confetti).toBeHidden();
+});
+
+test("confetti goes away by itself, and stays away with reduced motion", async ({ page }) => {
+  const { seed, straight } = deadlyRoom();
+  await walkToResult(page, straight, seed);
+  await expect(page.locator("#confetti")).toBeVisible();
+  await expect(page.locator("#confetti")).toBeHidden();
+  await page.evaluate(() => localStorage.clear());
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await walkToResult(page, straight, seed);
+  await expect(page.getByText("New best!")).toBeVisible();
+  await expect(page.locator("#confetti")).toBeHidden();
 });
 
 test("a double tap that skips the reveal doesn't also start the next room", async ({ page }) => {

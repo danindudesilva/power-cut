@@ -6,9 +6,18 @@ export type Cue =
   | { type: "switch" }
   | { type: "powerOut" }
   | { type: "thud"; item: Item }
-  | { type: "chime" };
+  | { type: "chime" }
+  | { type: "newBest" };
 
-export function cues(before: State, after: State, beforeMs: number, afterMs: number): Cue[] {
+/** `best` is true while the end of a run with a new best score is on the screen. */
+export function cues(
+  before: State,
+  after: State,
+  beforeMs: number,
+  afterMs: number,
+  best = false,
+): Cue[] {
+  if (best && before.phase !== "result") return [{ type: "newBest" }];
   if (before.phase === "ready" && after.phase === "viewing") return [{ type: "switch" }];
   if (before.phase === "viewing" && (after.phase === "dark" || after.phase === "walking"))
     return [{ type: "powerOut" }];
